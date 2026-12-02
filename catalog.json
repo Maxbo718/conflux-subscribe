@@ -2,7 +2,7 @@
   "format": 1,
   "title": "Minis 自建扩展源",
   "description": "黄果短剧、瓜子影视、抖音直播的 Conflux 扩展（黄果全集播放 / 瓜子榜单与全站换源 / 抖音公开直播）。添加后在扩展列表启用即可。",
-  "updated": "2026-11-23T04:46:58Z",
+  "updated": "2026-12-02T06:52:49Z",
   "packages": [
     {
       "id": "conflux.guazi",
@@ -26,7 +26,7 @@
     {
       "id": "conflux.huangguo",
       "title": "黄果短剧",
-      "version": "3.6.0",
+      "version": "3.6.1",
       "engine": 1,
       "types": [
         "widget",
@@ -39,9 +39,10 @@
       "description": "提供黄果 AI 短剧、漫剧视频浏览、搜索、选集与全集流畅播放",
       "author": "Conflux Community",
       "icon": "https://huangguoai.com/apple-touch-icon.png",
-      "changelog": "3.6.0：浏览主入口（全库最新/最近上新/AI短剧/AI漫剧）统一3分段切换（全部最新/AI短剧/AI漫剧），主入口可直接切同级分类；榜单2分段保留；热门/专题/精选保持原样；无tab回退原行为，取流/封面Worker/权限未动。",
-      "md5": "80a0c0e1e374ec28cd29f515a284547e",
-      "size": 49696
+      "changelog": "3.6.1：修正显式选择第1集被旧集号记忆覆盖；仅未传集号时沿用记忆。保留3.6.0栏目分段、跨来源匹配及取流兼容，其他能力不变。",
+      "md5": "7aac5bccadc141f30c7883024bf12b30",
+      "size": 49446,
+      "updated": "2026-12-02T06:52:49Z"
     },
     {
       "id": "conflux.douyin",
@@ -138,6 +139,27 @@
       ],
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/tvfans.js",
       "updated": "2026-11-23T04:46:58Z"
+    },
+    {
+      "id": "conflux.aigo",
+      "title": "爱果短剧",
+      "description": "爱果短剧（aigo.me）黄果短剧 / 爱果原创 / 魔改短剧：首页轮播、榜单、分类浏览、搜索、选集与即时签名取流播放",
+      "author": "Conflux Community",
+      "icon": "https://aigo.me/icon.png",
+      "engine": 1,
+      "version": "1.4.3",
+      "types": [
+        "widget",
+        "search",
+        "list",
+        "detail",
+        "playback"
+      ],
+      "url": "https://maxbo718.github.io/conflux-subscribe/packages/aigo.js",
+      "md5": "96ebeb7fd3197f37b92e6d42fea8cacd",
+      "size": 31127,
+      "updated": "2026-12-02T06:52:49Z",
+      "changelog": "1.4.3：删除零引用 SORTS；搜索改复用统一列表请求器，保持参数、缓存与返回一致。修正极速优先开关默认声明并统一标题，不改既有明确选项；保留1.4.2已确认的快速官方子清单直取、两参会话POST、选集及401不重试。"
     }
   ]
 }

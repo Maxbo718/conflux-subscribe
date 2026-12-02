@@ -258,7 +258,7 @@ async function playUrlByPage(ctx, videoId, epNum, expectedSeconds, pageUrl) {
 
 var DEFAULT_API_BASE = "https://huangguoai.com";
 var DEFAULT_COVER_PROXY = "https://hgpic.113210833.xyz/";
-var VERSION = "3.6.0";
+var VERSION = "3.6.1";
 
 // base64url 编码（纯 JS，避免依赖 btoa 的可用性）
 function b64u(str) {
@@ -1206,20 +1206,14 @@ definePackage({
           // ref 自带分集页地址：集数已被地址锁定，不参与记忆覆盖
           epNum = pref.ep > 0 ? pref.ep : 1;
           rememberEp(id, epNum);
-        } else if (epNum > 1) {
+        } else if (epNum > 0) {
+          // 明确正集号（包括第 1 集）优先，并同步更新该剧记忆。
           rememberEp(id, epNum);
         } else {
-          // App 打开播放器时常显式传 episode=1（默认起播集）；
-          // 若刚选过其它集，则以刚选的为准，否则永远播第 1 集。
+          // 完全没有明确集号才使用该剧记忆兜底。
           var memo = recallEp(id);   // 纯模块级，不调用 ctx.storage
-          if (memo > 1 && (epNum <= 0 || memo !== epNum)) {
-            epNum = memo;
-            fromMemory = true;
-            if (explicitEpisode(ref, input) > 0) fromMemory = true;
-          } else if (epNum <= 0) {
-            epNum = memo > 0 ? memo : 1;
-            fromMemory = memo > 0;
-          }
+          epNum = memo > 0 ? memo : 1;
+          fromMemory = memo > 0;
         }
 
         var freshLines = await currentPlayback(ctx, getApiBase(ctx), id, epNum);
