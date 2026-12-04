@@ -2,8 +2,68 @@
   "format": 1,
   "title": "Minis 自建扩展源",
   "description": "黄果短剧、瓜子影视、抖音直播、黑料网等 Conflux 扩展（黄果全集播放 / 瓜子榜单与全站换源 / 抖音公开直播 / 黑料吃瓜多线路）。添加后在扩展列表启用即可。",
-  "updated": "2026-12-02T22:28:37Z",
+  "updated": "2026-12-04T20:56:38Z",
   "packages": [
+    {
+      "id": "conflux.aigo",
+      "title": "爱果短剧",
+      "description": "爱果短剧（aigo.me）黄果短剧 / 爱果原创 / 魔改短剧：首页轮播、榜单、分类浏览、搜索、选集与即时签名取流播放",
+      "author": "Conflux Community",
+      "icon": "https://aigo.me/icon.png",
+      "engine": 1,
+      "version": "1.4.3",
+      "types": [
+        "widget",
+        "search",
+        "list",
+        "detail",
+        "playback"
+      ],
+      "url": "https://maxbo718.github.io/conflux-subscribe/packages/aigo.js",
+      "md5": "96ebeb7fd3197f37b92e6d42fea8cacd",
+      "size": 31127,
+      "updated": "2026-12-02T06:52:49Z",
+      "changelog": "1.4.3：删除零引用 SORTS；搜索改复用统一列表请求器，保持参数、缓存与返回一致。修正极速优先开关默认声明并统一标题，不改既有明确选项；保留1.4.2已确认的快速官方子清单直取、两参会话POST、选集及401不重试。"
+    },
+    {
+      "id": "conflux.cilixiong",
+      "title": "磁力熊",
+      "version": "1.1.0",
+      "engine": 1,
+      "types": [
+        "widget",
+        "search",
+        "list",
+        "detail",
+        "playback"
+      ],
+      "url": "https://maxbo718.github.io/conflux-subscribe/packages/cilixiong.js",
+      "description": "磁力熊原站直连：电影、剧集与23榜单主题，搜索、详情、HLS播放；剧集仅首集预览，无需Worker。",
+      "icon": "https://www.cilixiong.cc/favicon-32x32.png",
+      "changelog": "1.1.0：列表新增26栏目分段切换（首页/电影/剧集+23榜单专题），任一主入口可直接切其它栏目，与奈飞工厂分段模式一致；无tab/非法tab回退原栏目，搜索/详情/播放/取流不变。",
+      "md5": "323eebcf3c893f6d3f44d4f02838a595",
+      "size": 48967
+    },
+    {
+      "id": "conflux.douyin",
+      "title": "抖音直播",
+      "version": "1.7.0",
+      "engine": 1,
+      "types": [
+        "widget",
+        "search",
+        "list",
+        "detail",
+        "playback"
+      ],
+      "url": "https://maxbo718.github.io/conflux-subscribe/packages/douyin.js",
+      "description": "抖音直播：14 分类组 + 聚合分类 + 关键词搜索。未填 Cookie 时自动降级为「已采集在播房间的关键词筛选」，填了登录 Cookie 走全站搜索。",
+      "author": "Angel Live / Conflux移植",
+      "icon": "https://live.douyin.com/favicon.ico",
+      "changelog": "1.7.0：全部直播主入口新增15分组分段切换（全部直播/聊天/音乐/射击/竞技…），选组即加载该组默认子类；组内子类分段保留；无tab/非法tab回退原聚合行为，房间池/签名/Cookie/取流未动。",
+      "md5": "f5cb86ed85e17f805aa05c8fdbab9f81",
+      "size": 203718
+    },
     {
       "id": "conflux.guazi",
       "title": "瓜子影视",
@@ -22,6 +82,44 @@
       "changelog": "2.5.0：片库40+入口与全部片库新增分类分段切换——电影/电视剧等大类内可切全部+各子类（动作/悬疑/国产/欧美…），全部片库可切12大类；榜单16分段保留；无tab/非法tab回退原行为，签名/deviceId/取流/权限未动。",
       "md5": "8387e8a5497f6224ceec0f876c10adf3",
       "size": 98665
+    },
+    {
+      "id": "conflux.heiliao",
+      "title": "黑料网",
+      "version": "1.0.3",
+      "engine": 1,
+      "types": [
+        "widget",
+        "list",
+        "search",
+        "detail",
+        "playback"
+      ],
+      "url": "https://maxbo718.github.io/conflux-subscribe/packages/heiliao.js",
+      "description": "黑料网（heiliao.com）吃瓜视频：4 个首页栏目、8 分类浏览（tabs）、关键词搜索、详情多线路播放。封面为 AES 密文，自带解密代理默认值，无需配置。",
+      "icon": "https://maxbo718.github.io/conflux-subscribe/icons/heiliao.png",
+      "changelog": "1.0.3：首个公开版。4 条 widget 共用一个加载工厂（去掉重复代码）、详情剧照与相关推荐各限 12 条、permissions 补上默认解密代理域（老版本可能因权限校验裂图）、站点 403 明确报风控、分页正则按栏目缓存。数据面与播放逻辑未改。",
+      "md5": "7e546752f0589bf529c1c2ac9439e1b3",
+      "size": 23906
+    },
+    {
+      "id": "conflux.heitao",
+      "title": "黑桃短剧",
+      "version": "1.1.0",
+      "engine": 1,
+      "types": [
+        "widget",
+        "list",
+        "search",
+        "detail",
+        "playback"
+      ],
+      "url": "https://maxbo718.github.io/conflux-subscribe/packages/heitao.js",
+      "description": "黑桃短剧（heitaodj.com）：栏目与题材筛选、搜索、详情分集、原生HLS直连播放。无需自建Worker，无需填写Cookie。",
+      "icon": "https://maxbo718.github.io/conflux-subscribe/icons/heitao.png",
+      "changelog": "1.1.0：全屏列表接入官方 tabs 分段，7 个栏目（首页推荐/现代都市/古装传奇/仙侠玄幻/科幻脑洞/灵异悬疑/其他短剧）可在列表内直接切换；题材筛选仍走原参数，无 tab 或非法 tab 行为与 1.0.4 一致。底座、播放、搜索与缓存未改。",
+      "md5": "fc1c7cbf64c407406667bb2f870bb722",
+      "size": 67129
     },
     {
       "id": "conflux.huangguo",
@@ -45,9 +143,9 @@
       "updated": "2026-12-02T06:52:49Z"
     },
     {
-      "id": "conflux.douyin",
-      "title": "抖音直播",
-      "version": "1.7.0",
+      "id": "conflux.mrds",
+      "title": "每日大赛",
+      "version": "1.0.1",
       "engine": 1,
       "types": [
         "widget",
@@ -56,70 +154,12 @@
         "detail",
         "playback"
       ],
-      "url": "https://maxbo718.github.io/conflux-subscribe/packages/douyin.js",
-      "description": "抖音直播：14 分类组 + 聚合分类 + 关键词搜索。未填 Cookie 时自动降级为「已采集在播房间的关键词筛选」，填了登录 Cookie 走全站搜索。",
-      "author": "Angel Live / Conflux移植",
-      "icon": "https://live.douyin.com/favicon.ico",
-      "changelog": "1.7.0：全部直播主入口新增15分组分段切换（全部直播/聊天/音乐/射击/竞技…），选组即加载该组默认子类；组内子类分段保留；无tab/非法tab回退原聚合行为，房间池/签名/Cookie/取流未动。",
-      "md5": "f5cb86ed85e17f805aa05c8fdbab9f81",
-      "size": 203718
-    },
-    {
-      "id": "conflux.heitao",
-      "title": "黑桃短剧",
-      "version": "1.1.0",
-      "engine": 1,
-      "types": [
-        "widget",
-        "list",
-        "search",
-        "detail",
-        "playback"
-      ],
-      "url": "https://maxbo718.github.io/conflux-subscribe/packages/heitao.js",
-      "description": "黑桃短剧（heitaodj.com）：栏目与题材筛选、搜索、详情分集、原生HLS直连播放。无需自建Worker，无需填写Cookie。",
-      "icon": "https://maxbo718.github.io/conflux-subscribe/icons/heitao.png",
-      "changelog": "1.1.0：全屏列表接入官方 tabs 分段，7 个栏目（首页推荐/现代都市/古装传奇/仙侠玄幻/科幻脑洞/灵异悬疑/其他短剧）可在列表内直接切换；题材筛选仍走原参数，无 tab 或非法 tab 行为与 1.0.4 一致。底座、播放、搜索与缓存未改。",
-      "md5": "fc1c7cbf64c407406667bb2f870bb722",
-      "size": 67129
-    },
-    {
-      "id": "conflux.cilixiong",
-      "title": "磁力熊",
-      "version": "1.1.0",
-      "engine": 1,
-      "types": [
-        "widget",
-        "search",
-        "list",
-        "detail",
-        "playback"
-      ],
-      "url": "https://maxbo718.github.io/conflux-subscribe/packages/cilixiong.js",
-      "description": "磁力熊原站直连：电影、剧集与23榜单主题，搜索、详情、HLS播放；剧集仅首集预览，无需Worker。",
-      "icon": "https://www.cilixiong.cc/favicon-32x32.png",
-      "changelog": "1.1.0：列表新增26栏目分段切换（首页/电影/剧集+23榜单专题），任一主入口可直接切其它栏目，与奈飞工厂分段模式一致；无tab/非法tab回退原栏目，搜索/详情/播放/取流不变。",
-      "md5": "323eebcf3c893f6d3f44d4f02838a595",
-      "size": 48967
-    },
-    {
-      "id": "sixian.netflixgc",
-      "title": "奈飞工厂",
-      "version": "1.2.2",
-      "engine": 1,
-      "types": [
-        "widget",
-        "search",
-        "list",
-        "detail",
-        "playback"
-      ],
-      "url": "https://maxbo718.github.io/conflux-subscribe/packages/netflixgc.js",
-      "description": "奈飞工厂（netflixgc.com）在线影视：首页推荐、全量片库分类浏览、搜索（含分页）、详情与多线路在线播放。",
-      "icon": "https://maxbo718.github.io/conflux-subscribe/icons/netflixgc.png",
-      "changelog": "1.2.2：头像限流韧性优化——豆瓣匿名搜索配额极小（约10次即暂时403），成功缓存延长至24小时（同片重复查看零消耗）、熔断缩短至3分钟贴合恢复窗口、限流期间优先用已缓存头像兜底（看过的片不再突然全空）。报障片《远方的魔法树》实证豆瓣有条目，配额可用时11/11头像全命中；此前不显示是搜索配额耗尽触发熔断所致。1.2.1：修复豆瓣图床img3节点Referer必须douban.com域（部分头像403）。1.2.0：演职人员头像补全（豆瓣公开接口）。1.1.x：电影剧集UI/JSON包裹页/详情结构化抽取/搜索分页/NBY线路跳过等。",
-      "md5": "5b6c48f6c332ee4141b7ea9c55a57cb1",
-      "size": 53756
+      "url": "https://maxbo718.github.io/conflux-subscribe/packages/mrds.js",
+      "description": "每日大赛（mrds66.com）吃瓜短视频：20 个真实分类、5 条不同版式小组件、关键词搜索、详情多段选集、HLS 播放。封面为 AES 密文，已内置解密代理，装完即出图。",
+      "icon": "https://maxbo718.github.io/conflux-subscribe/icons/mrds.png",
+      "changelog": "1.0.1：首个公开版。封面默认走内置解密代理（未配置/空值也回落，装完即有图）；图床目录白名单由 upload_01 系放宽为结构检查+图片扩展名（站点首页实测 hc237/sk150/yp225/m-one 等 7 种目录）；补 permissions 代理域。",
+      "md5": "332c67eb170c9ce080d47f058832f82b",
+      "size": 22750
     },
     {
       "id": "conflux.tvfans",
@@ -141,13 +181,10 @@
       "updated": "2026-11-23T04:46:58Z"
     },
     {
-      "id": "conflux.aigo",
-      "title": "爱果短剧",
-      "description": "爱果短剧（aigo.me）黄果短剧 / 爱果原创 / 魔改短剧：首页轮播、榜单、分类浏览、搜索、选集与即时签名取流播放",
-      "author": "Conflux Community",
-      "icon": "https://aigo.me/icon.png",
+      "id": "sixian.netflixgc",
+      "title": "奈飞工厂",
+      "version": "1.2.2",
       "engine": 1,
-      "version": "1.4.3",
       "types": [
         "widget",
         "search",
@@ -155,30 +192,12 @@
         "detail",
         "playback"
       ],
-      "url": "https://maxbo718.github.io/conflux-subscribe/packages/aigo.js",
-      "md5": "96ebeb7fd3197f37b92e6d42fea8cacd",
-      "size": 31127,
-      "updated": "2026-12-02T06:52:49Z",
-      "changelog": "1.4.3：删除零引用 SORTS；搜索改复用统一列表请求器，保持参数、缓存与返回一致。修正极速优先开关默认声明并统一标题，不改既有明确选项；保留1.4.2已确认的快速官方子清单直取、两参会话POST、选集及401不重试。"
-    },
-    {
-      "id": "conflux.heiliao",
-      "title": "黑料网",
-      "version": "1.0.3",
-      "engine": 1,
-      "types": [
-        "widget",
-        "list",
-        "search",
-        "detail",
-        "playback"
-      ],
-      "url": "https://maxbo718.github.io/conflux-subscribe/packages/heiliao.js",
-      "description": "黑料网（heiliao.com）吃瓜视频：4 个首页栏目、8 分类浏览（tabs）、关键词搜索、详情多线路播放。封面为 AES 密文，自带解密代理默认值，无需配置。",
-      "icon": "https://maxbo718.github.io/conflux-subscribe/icons/heiliao.png",
-      "changelog": "1.0.3：首个公开版。4 条 widget 共用一个加载工厂（去掉重复代码）、详情剧照与相关推荐各限 12 条、permissions 补上默认解密代理域（老版本可能因权限校验裂图）、站点 403 明确报风控、分页正则按栏目缓存。数据面与播放逻辑未改。",
-      "md5": "7e546752f0589bf529c1c2ac9439e1b3",
-      "size": 23906
+      "url": "https://maxbo718.github.io/conflux-subscribe/packages/netflixgc.js",
+      "description": "奈飞工厂（netflixgc.com）在线影视：首页推荐、全量片库分类浏览、搜索（含分页）、详情与多线路在线播放。",
+      "icon": "https://maxbo718.github.io/conflux-subscribe/icons/netflixgc.png",
+      "changelog": "1.2.2：头像限流韧性优化——豆瓣匿名搜索配额极小（约10次即暂时403），成功缓存延长至24小时（同片重复查看零消耗）、熔断缩短至3分钟贴合恢复窗口、限流期间优先用已缓存头像兜底（看过的片不再突然全空）。报障片《远方的魔法树》实证豆瓣有条目，配额可用时11/11头像全命中；此前不显示是搜索配额耗尽触发熔断所致。1.2.1：修复豆瓣图床img3节点Referer必须douban.com域（部分头像403）。1.2.0：演职人员头像补全（豆瓣公开接口）。1.1.x：电影剧集UI/JSON包裹页/详情结构化抽取/搜索分页/NBY线路跳过等。",
+      "md5": "5b6c48f6c332ee4141b7ea9c55a57cb1",
+      "size": 53756
     }
   ]
 }
