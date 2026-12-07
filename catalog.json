@@ -2,7 +2,7 @@
   "format": 1,
   "title": "Minis 自建扩展源",
   "description": "黄果短剧、瓜子影视、抖音直播、黑料网等 Conflux 扩展（黄果全集播放 / 瓜子榜单与全站换源 / 抖音公开直播 / 黑料吃瓜多线路）。添加后在扩展列表启用即可。",
-  "updated": "2026-12-07T23:53:35Z",
+  "updated": "2026-12-07T23:55:00Z",
   "packages": [
     {
       "id": "conflux.aigo",
@@ -12,7 +12,13 @@
       "icon": "https://aigo.me/icon.png",
       "engine": 1,
       "version": "1.4.3",
-      "types": ["widget", "search", "list", "detail", "playback"],
+      "types": [
+        "widget",
+        "search",
+        "list",
+        "detail",
+        "playback"
+      ],
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/aigo.js",
       "md5": "96ebeb7fd3197f37b92e6d42fea8cacd",
       "size": 31127,
@@ -27,11 +33,17 @@
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/cg51.png",
       "engine": 1,
       "version": "1.0.0",
-      "types": ["widget", "search", "list", "detail", "playback"],
+      "types": [
+        "widget",
+        "search",
+        "list",
+        "detail",
+        "playback"
+      ],
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/cg51.js",
       "md5": "5add7c4c8ea5aa4ba11bb2bfbe5c0dfe",
       "size": 25882,
-      "updated": "2026-12-07T23:53:35Z",
+      "updated": "2026-12-07T23:55:00Z",
       "changelog": "1.0.0：首个版本。5 widget（今日吃瓜/每日大赛/热门大瓜/网红黑料/成人视频，各一种模板）、28 分类 list、服务端搜索、详情剧照与多段视频、直连 HLS(AES-128)。封面经 mrdsimg 解密代理。"
     },
     {
@@ -39,7 +51,13 @@
       "title": "磁力熊",
       "version": "1.1.0",
       "engine": 1,
-      "types": ["widget", "search", "list", "detail", "playback"],
+      "types": [
+        "widget",
+        "search",
+        "list",
+        "detail",
+        "playback"
+      ],
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/cilixiong.js",
       "description": "磁力熊原站直连：电影、剧集与23榜单主题，搜索、详情、HLS播放；剧集仅首集预览，无需Worker。",
       "icon": "https://www.cilixiong.cc/favicon-32x32.png",
@@ -52,7 +70,13 @@
       "title": "抖音直播",
       "version": "1.7.0",
       "engine": 1,
-      "types": ["widget", "search", "list", "detail", "playback"],
+      "types": [
+        "widget",
+        "search",
+        "list",
+        "detail",
+        "playback"
+      ],
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/douyin.js",
       "description": "抖音直播：14 分类组 + 聚合分类 + 关键词搜索。未填 Cookie 时自动降级为「已采集在播房间的关键词筛选」，填了登录 Cookie 走全站搜索。",
       "author": "Angel Live / Conflux移植",
@@ -66,7 +90,13 @@
       "title": "瓜子影视",
       "version": "2.5.0",
       "engine": 1,
-      "types": ["widget", "search", "list", "detail", "playback"],
+      "types": [
+        "widget",
+        "search",
+        "list",
+        "detail",
+        "playback"
+      ],
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/guazi.js",
       "description": "可配置周榜 + 5 个流媒体新片榜 + 全站播放；周榜在小组件参数中选择类型。",
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/guazi.png",
@@ -79,7 +109,13 @@
       "title": "黑料网",
       "version": "1.0.3",
       "engine": 1,
-      "types": ["widget", "list", "search", "detail", "playback"],
+      "types": [
+        "widget",
+        "list",
+        "search",
+        "detail",
+        "playback"
+      ],
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/heiliao.js",
       "description": "黑料网（heiliao.com）吃瓜视频：4 个首页栏目、8 分类浏览（tabs）、关键词搜索、详情多线路播放。封面为 AES 密文，自带解密代理默认值，无需配置。",
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/heiliao.png",
@@ -92,7 +128,13 @@
       "title": "黑桃短剧",
       "version": "1.1.0",
       "engine": 1,
-      "types": ["widget", "list", "search", "detail", "playback"],
+      "types": [
+        "widget",
+        "list",
+        "search",
+        "detail",
+        "playback"
+      ],
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/heitao.js",
       "description": "黑桃短剧（heitaodj.com）：栏目与题材筛选、搜索、详情分集、原生HLS直连播放。无需自建Worker，无需填写Cookie。",
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/heitao.png",
@@ -105,7 +147,13 @@
       "title": "黄果短剧",
       "version": "3.6.1",
       "engine": 1,
-      "types": ["widget", "search", "list", "detail", "playback"],
+      "types": [
+        "widget",
+        "search",
+        "list",
+        "detail",
+        "playback"
+      ],
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/huangguo.js",
       "description": "提供黄果 AI 短剧、漫剧视频浏览、搜索、选集与全集流畅播放",
       "author": "Conflux Community",
@@ -120,7 +168,13 @@
       "title": "每日大赛",
       "version": "1.0.1",
       "engine": 1,
-      "types": ["widget", "search", "list", "detail", "playback"],
+      "types": [
+        "widget",
+        "search",
+        "list",
+        "detail",
+        "playback"
+      ],
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/mrds.js",
       "description": "每日大赛（mrds66.com）吃瓜短视频：20 个真实分类、5 条不同版式小组件、关键词搜索、详情多段选集、HLS 播放。封面为 AES 密文，已内置解密代理，装完即出图。",
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/mrds.png",
@@ -137,7 +191,13 @@
       "version": "1.2.2",
       "engine": 1,
       "changelog": "1.2.2：纪录片不再混在「电影」栏目（站方把纪录片 typeId 32 挂在电影主类下），纪录片走「电影·纪录片」子栏目；分集类型改用站方 total/serial 判定，刚开播只上架 1 集不再被当成电影。1.2.1：看板并发去重、失败重试、stale-while-revalidate。1.2.0：修电影被当成连续剧；电影多版本改为可切换线路。",
-      "types": ["widget", "search", "list", "detail", "playback"],
+      "types": [
+        "widget",
+        "search",
+        "list",
+        "detail",
+        "playback"
+      ],
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/tvfans.js",
       "updated": "2026-11-23T04:46:58Z"
     },
@@ -146,7 +206,13 @@
       "title": "奈飞工厂",
       "version": "1.2.2",
       "engine": 1,
-      "types": ["widget", "search", "list", "detail", "playback"],
+      "types": [
+        "widget",
+        "search",
+        "list",
+        "detail",
+        "playback"
+      ],
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/netflixgc.js",
       "description": "奈飞工厂（netflixgc.com）在线影视：首页推荐、全量片库分类浏览、搜索（含分页）、详情与多线路在线播放。",
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/netflixgc.png",
