@@ -2,7 +2,7 @@
   "format": 1,
   "title": "Minis 自建扩展源",
   "description": "黄果短剧、瓜子影视、抖音直播、黑料网等 Conflux 扩展（黄果全集播放 / 瓜子榜单与全站换源 / 抖音公开直播 / 黑料吃瓜多线路）。添加后在扩展列表启用即可。",
-  "updated": "2026-12-07T23:55:00Z",
+  "updated": "2026-12-08T15:39:24Z",
   "packages": [
     {
       "id": "conflux.aigo",
@@ -219,6 +219,27 @@
       "changelog": "1.2.2：头像限流韧性优化——豆瓣匿名搜索配额极小（约10次即暂时403），成功缓存延长至24小时（同片重复查看零消耗）、熔断缩短至3分钟贴合恢复窗口、限流期间优先用已缓存头像兜底（看过的片不再突然全空）。报障片《远方的魔法树》实证豆瓣有条目，配额可用时11/11头像全命中；此前不显示是搜索配额耗尽触发熔断所致。1.2.1：修复豆瓣图床img3节点Referer必须douban.com域（部分头像403）。1.2.0：演职人员头像补全（豆瓣公开接口）。1.1.x：电影剧集UI/JSON包裹页/详情结构化抽取/搜索分页/NBY线路跳过等。",
       "md5": "5b6c48f6c332ee4141b7ea9c55a57cb1",
       "size": 53756
+    },
+    {
+      "id": "conflux.qimao-video",
+      "title": "七猫短剧·漫剧",
+      "version": "1.0.1",
+      "engine": 1,
+      "types": [
+        "widget",
+        "search",
+        "list",
+        "detail",
+        "playback"
+      ],
+      "url": "https://maxbo718.github.io/conflux-subscribe/packages/qimao-video.js",
+      "description": "七猫短剧与漫剧双入口：分类浏览、统一搜索、详情选集与HLS直连播放。沿用原书源第三方接口，不含小说或听书。",
+      "author": "Minis",
+      "icon": "https://maxbo718.github.io/conflux-subscribe/icons/qimao-video.png",
+      "md5": "5e3262f41029984f7af6c16ed2a5cfc6",
+      "size": 22899,
+      "updated": "2026-12-08T15:39:24Z",
+      "changelog": "1.0.1：基于用户真机验收通过的1.0.0保守优化，分类数据与静态预览压紧、分类ID预索引，包体缩小18.3%；保留两入口、133/143分类、搜索分页与播放语义。补七猫官网图标。"
     }
   ]
 }
