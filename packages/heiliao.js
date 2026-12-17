@@ -4,7 +4,7 @@
  * 封面为 AES-128-CBC 加密的图片，需经 settings.imgProxy 指向的解密代理解出明文
  */
 
-var VERSION = "1.1.0";
+var VERSION = "1.1.1";
 var SITE = "https://heiliao.com";
 var UA =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
@@ -534,6 +534,8 @@ definePackage({
   engine: 1,
   permissions: {
     // 站点本体 + 图床（站点会轮换图床域）+ 默认解密代理（imgProxy 改到别的域需自行同步这里）
+    // 播放 CDN / 密钥 / 分片域名每次下发都会变（op.* / as.* / qw.* 等），旧版 App 会用
+    // permissions.network 校验播放器请求，漏写会「解析媒体…」一直转圈（官方 ddys 同样列全 CDN）
     network: [
       SITE,
       "https://pic.biacea.cn",
@@ -541,6 +543,7 @@ definePackage({
       "https://pic.vojggi.cn",
       "https://new.vojggi.cn",
       "https://hl.113210833.xyz",
+      "https://",
     ],
   },
   settings: [
@@ -755,6 +758,8 @@ definePackage({
               "User-Agent": UA,
               Referer: SITE + "/",
             },
+            // 直链无重定向；腾讯 CDN 对 HEAD 返回 405，跳过 App 的预探测避免卡在探测/解析阶段
+            skipRedirectProbe: true,
           });
         }
         if (!out.length) fail("unavailable", "没有取到可用的播放地址", true);
