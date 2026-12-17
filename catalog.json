@@ -2,7 +2,7 @@
   "format": 1,
   "title": "Minis 自建扩展源",
   "description": "黄果短剧、瓜子影视、抖音直播、黑料网等 Conflux 扩展（黄果全集播放 / 瓜子榜单与全站换源 / 抖音公开直播 / 黑料吃瓜多线路）。添加后在扩展列表启用即可。",
-  "updated": "2026-12-08T15:39:24Z",
+  "updated": "2026-12-17T02:13:07Z",
   "packages": [
     {
       "id": "conflux.aigo",
@@ -107,7 +107,7 @@
     {
       "id": "conflux.heiliao",
       "title": "黑料网",
-      "version": "1.0.3",
+      "version": "1.1.0",
       "engine": 1,
       "types": [
         "widget",
@@ -119,9 +119,10 @@
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/heiliao.js",
       "description": "黑料网（heiliao.com）吃瓜视频：4 个首页栏目、8 分类浏览（tabs）、关键词搜索、详情多线路播放。封面为 AES 密文，自带解密代理默认值，无需配置。",
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/heiliao.png",
-      "changelog": "1.0.3：首个公开版。4 条 widget 共用一个加载工厂（去掉重复代码）、详情剧照与相关推荐各限 12 条、permissions 补上默认解密代理域（老版本可能因权限校验裂图）、站点 403 明确报风控、分页正则按栏目缓存。数据面与播放逻辑未改。",
-      "md5": "7e546752f0589bf529c1c2ac9439e1b3",
-      "size": 23906
+      "changelog": "1.1.0：适配站点改版——图床轮换到 pic/new.biacea.cn（解密代理白名单同步放行）；部分图床返回 binary/octet-stream 的 AES 密文也能解密；一帖多段视频按「第N段」输出分集并通过分段 ref 精确定位（旧版把第 2 段误判为 HEVC 隐藏且线路混在一起）。移除已失效的 HEVC 开关，新增图床域权限。",
+      "md5": "09312f6af0ecf8daf9fdead8f19b8957",
+      "size": 25498,
+      "updated": "2026-12-17T02:13:07Z"
     },
     {
       "id": "conflux.heitao",

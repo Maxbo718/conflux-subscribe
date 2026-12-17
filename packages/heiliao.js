@@ -4,7 +4,7 @@
  * 封面为 AES-128-CBC 加密的图片，需经 settings.imgProxy 指向的解密代理解出明文
  */
 
-var VERSION = "1.0.3";
+var VERSION = "1.1.0";
 var SITE = "https://heiliao.com";
 var UA =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
@@ -100,8 +100,28 @@ function settingsOf(ctx) {
   var s = (ctx && ctx.settings) || {};
   return {
     imgProxy: typeof s.imgProxy === "string" ? s.imgProxy.trim() : "",
-    hevc: s.hevc === true,
   };
+}
+
+// 作品 id 可带分段后缀 "<articleId>:<part>"（1 起）；无后缀按第 1 段
+function parseArticleId(raw) {
+  var m = String(raw || "").match(/^(\d+)(?::(\d+))?$/);
+  if (!m) return null;
+  var part = m[2] ? parseInt(m[2], 10) : 0;
+  return { id: m[1], part: part >= 1 ? part : 0 };
+}
+
+// 播放时 App 可能带 episode.ref（分集 ref）或顶层数字 episode，按 ref 后缀优先
+function partOfInput(input, refPart) {
+  if (refPart >= 1) return refPart;
+  var ep = input && input.episode;
+  if (typeof ep === "number" && ep >= 1) return Math.floor(ep);
+  if (ep && typeof ep === "object") {
+    if (typeof ep.episode === "number" && ep.episode >= 1) return Math.floor(ep.episode);
+    var p = parseArticleId(ep.ref && ep.ref.id);
+    if (p && p.part) return p.part;
+  }
+  return 1;
 }
 
 /* 封面：CDN 上是 AES 加密字节，App 图片管线直连只能拿到密文，
@@ -279,8 +299,18 @@ async function searchJSON(ctx, word, page) {
 
 /* ---------------- 详情页解析 ---------------- */
 
+function playerMeta(html, pos) {
+  var start = html.lastIndexOf('<div class="dplayer"', pos);
+  var seg = start >= 0 ? html.slice(start, pos) : html.slice(Math.max(0, pos - 1500), pos);
+  var vid = (seg.match(/data-video_id="([^"]*)"/) || [])[1] || "";
+  var vtitle = (seg.match(/data-video_title="([^"]*)"/) || [])[1] || "";
+  var dtitle = (seg.match(/data-display_title="([^"]*)"/) || [])[1] || "";
+  return { videoId: decodeEntities(vid), title: decodeEntities(vtitle || dtitle) };
+}
+
 function parsePlayers(html) {
   var players = [];
+  // 站方每个 .dplayer 是一个独立视频分段（一帖多段），data-hevc_player_index 只是分段序号+HEVC 协商索引
   var re = /data-hevc_player_index="(\d+)"[^>]*?config='([\s\S]*?)'/g;
   var m;
   while ((m = re.exec(html))) {
@@ -299,8 +329,10 @@ function parsePlayers(html) {
       }
     }
     if (v.url && !lines.length) lines.push({ name: "线路1", url: v.url });
+    var meta = playerMeta(html, m.index);
     players.push({
-      hevc: m[1] === "1",
+      videoId: meta.videoId,
+      title: meta.title,
       url: v.url || (lines[0] && lines[0].url) || "",
       pic: v.pic || "",
       type: v.type || "",
@@ -327,7 +359,15 @@ function parsePlayers(html) {
         }
       }
       if (v2.url && !lines2.length) lines2.push({ name: "线路1", url: v2.url });
-      players.push({ hevc: false, url: v2.url || "", pic: v2.pic || "", type: v2.type || "", lines: lines2 });
+      var meta2 = playerMeta(html, m2.index);
+      players.push({
+        videoId: meta2.videoId,
+        title: meta2.title,
+        url: v2.url || (lines2[0] && lines2[0].url) || "",
+        pic: v2.pic || "",
+        type: v2.type || "",
+        lines: lines2,
+      });
     }
   }
   return players;
@@ -405,14 +445,7 @@ function parseDetail(html, id) {
 
 function detailToItem(ctx, d) {
   var st = settingsOf(ctx);
-  var primary = null;
-  for (var i = 0; i < d.players.length; i++) {
-    if (!d.players[i].hevc) {
-      primary = d.players[i];
-      break;
-    }
-  }
-  if (!primary && d.players.length) primary = d.players[0];
+  var primary = d.players.length ? d.players[0] : null;
   var cover = primary && primary.pic ? primary.pic : d.stills[0] || "";
 
   var detail = {
@@ -453,15 +486,26 @@ function detailToItem(ctx, d) {
   if (Object.keys(images).length) detail.images = images;
 
   // 图文文章没有播放器：不给 episodes，免得出现点了必然报错的「图文」选集
+  // 一帖多段视频：每段一个 episode，ref 带 ":<段号>" 让播放页能定位到具体那段
   if (d.players.length) {
-    detail.episodes = [
-      {
+    var episodes = [];
+    var multi = d.players.length > 1;
+    for (var e = 0; e < d.players.length; e++) {
+      var pl = d.players[e];
+      var part = e + 1;
+      var ep = {
         season: 1,
-        episode: 1,
-        title: "正片",
-        still: poster || (stills.length ? stills[0] : undefined),
-      },
-    ];
+        episode: part,
+        title: multi ? "第" + part + "段" : "正片",
+      };
+      var epStill = imgOf(st, pl.pic || cover);
+      if (epStill) ep.still = epStill;
+      else if (poster) ep.still = poster;
+      else if (stills.length) ep.still = stills[0];
+      if (multi) ep.ref = { source: "custom", id: d.id + ":" + part };
+      episodes.push(ep);
+    }
+    detail.episodes = episodes;
   }
 
   var rel = [];
@@ -489,8 +533,15 @@ definePackage({
   version: VERSION,
   engine: 1,
   permissions: {
-    // 站点本体 + 图床 + 默认解密代理（imgProxy 改到别的域需自行同步这里）
-    network: [SITE, "https://pic.vojggi.cn", "https://new.vojggi.cn", "https://hl.113210833.xyz"],
+    // 站点本体 + 图床（站点会轮换图床域）+ 默认解密代理（imgProxy 改到别的域需自行同步这里）
+    network: [
+      SITE,
+      "https://pic.biacea.cn",
+      "https://new.biacea.cn",
+      "https://pic.vojggi.cn",
+      "https://new.vojggi.cn",
+      "https://hl.113210833.xyz",
+    ],
   },
   settings: [
     {
@@ -500,13 +551,6 @@ definePackage({
       default: "https://hl.113210833.xyz/i?u=",
       description:
         "站点封面是 AES-128-CBC 密文，必须经解密代理转明文。默认走自定义域（workers.dev 在国内被 DNS 污染）；填 {url} 可自定义拼接位置，留空则不显示封面。",
-    },
-    {
-      name: "hevc",
-      title: "附加 HEVC 线路",
-      type: "boolean",
-      default: false,
-      description: "详情页同时提供 HEVC 编码线路（部分设备不支持）",
     },
   ],
   extensions: [
@@ -664,11 +708,11 @@ definePackage({
       cache: { ttlSeconds: 180 },
       load: async function (ctx, input) {
         var ref = input && input.ref;
-        var id = ref && String(ref.id || "");
-        if (!id || !/^\d+$/.test(id)) return null;
-        var html = await fetchHTML(ctx, "/archives/" + id + "/", 180);
+        var parsed = parseArticleId(ref && ref.id);
+        if (!parsed) return null;
+        var html = await fetchHTML(ctx, "/archives/" + parsed.id + "/", 180);
         if (html === null) return null;
-        var d = parseDetail(html, id);
+        var d = parseDetail(html, parsed.id);
         if (!d.title) return null;
         return detailToItem(ctx, d);
       },
@@ -682,47 +726,36 @@ definePackage({
       cache: { ttlSeconds: 0 },
       sources: async function (ctx, input) {
         var ref = input && input.ref;
-        var id = ref && String(ref.id || "");
-        if (!id || !/^\d+$/.test(id)) {
+        var parsed = parseArticleId(ref && ref.id);
+        if (!parsed) {
           fail("invalid_params", "缺少作品 id", false);
         }
+        var id = parsed.id;
         var html = await fetchHTML(ctx, "/archives/" + id + "/", 0);
         if (html === null) fail("not_found", "作品不存在或已下架", false);
         var d = parseDetail(html, id);
         if (!d.players.length) fail("not_found", "该内容没有可播放的视频", false);
 
-        var st = settingsOf(ctx);
-        var chosen = [];
-        for (var i = 0; i < d.players.length; i++) {
-          if (d.players[i].hevc) {
-            if (st.hevc) chosen.push(d.players[i]);
-          } else {
-            chosen.push(d.players[i]);
-          }
-        }
-        if (!chosen.length) chosen.push(d.players[0]);
+        var part = partOfInput(input, parsed.part);
+        var p = d.players[part - 1];
+        if (!p) fail("not_found", "视频分段不存在（共 " + d.players.length + " 段）", false);
 
         var out = [];
         var seen = {};
-        for (var c = 0; c < chosen.length; c++) {
-          var p = chosen[c];
-          for (var l = 0; l < p.lines.length; l++) {
-            var line = p.lines[l];
-            if (!line.url || seen[line.url]) continue;
-            seen[line.url] = 1;
-            var name = line.name || "线路" + (l + 1);
-            if (chosen.length > 1 && p.hevc) name = "HEVC " + name;
-            out.push({
-              id: "line-" + out.length,
-              name: name,
-              url: line.url,
-              description: p.type === "hls" ? "HLS" : "",
-              headers: {
-                "User-Agent": UA,
-                Referer: SITE + "/",
-              },
-            });
-          }
+        for (var l = 0; l < p.lines.length; l++) {
+          var line = p.lines[l];
+          if (!line.url || seen[line.url]) continue;
+          seen[line.url] = 1;
+          out.push({
+            id: "line-" + out.length,
+            name: line.name || "线路" + (l + 1),
+            url: line.url,
+            description: p.type === "hls" ? "HLS" : "",
+            headers: {
+              "User-Agent": UA,
+              Referer: SITE + "/",
+            },
+          });
         }
         if (!out.length) fail("unavailable", "没有取到可用的播放地址", true);
         return out;
