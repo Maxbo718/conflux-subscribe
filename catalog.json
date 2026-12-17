@@ -107,7 +107,7 @@
     {
       "id": "conflux.heiliao",
       "title": "黑料网",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "engine": 1,
       "types": [
         "widget",
@@ -119,10 +119,10 @@
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/heiliao.js",
       "description": "黑料网（heiliao.com）吃瓜视频：4 个首页栏目、8 分类浏览（tabs）、关键词搜索、详情多线路播放。封面为 AES 密文，自带解密代理默认值，无需配置。",
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/heiliao.png",
-      "changelog": "1.1.2：播放源固定 player:\"system\"（系统 AVPlayer），排查内置 app 播放器在此源上一直卡「解析媒体...」；保留 1.1.1 的播放 CDN 权限通配与 skipRedirectProbe:true。更新后请彻底关闭并重新打开 Conflux 再试。",
-      "md5": "03bbd08504eebbe2ff255a8ef3451158",
-      "size": 26056,
-      "updated": "2026-12-17T04:30:46Z"
+      "changelog": "1.1.3：播放请求头新增 Accept-Encoding: identity，规避部分 CDN 对 Range 探测返回 gzip 2 字节残片（解压为空）导致 AVPlayer 卡「解析媒体...」；permissions.network 补齐当前播放/密钥/分片 CDN 主域名。",
+      "md5": "8d58e3045e5ef35409be507ebda9acae",
+      "size": 26824,
+      "updated": "2026-12-17T21:12:19Z"
     },
     {
       "id": "conflux.heitao",

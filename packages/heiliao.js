@@ -4,7 +4,7 @@
  * 封面为 AES-128-CBC 加密的图片，需经 settings.imgProxy 指向的解密代理解出明文
  */
 
-var VERSION = "1.1.2";
+var VERSION = "1.1.3";
 var SITE = "https://heiliao.com";
 var UA =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
@@ -543,6 +543,19 @@ definePackage({
       "https://pic.vojggi.cn",
       "https://new.vojggi.cn",
       "https://hl.113210833.xyz",
+      // 常规播放 CDN 与密钥/分片 CDN（站点会轮换子域，显式列出以兼容按 host 校验的 App 版本）
+      "https://op.orwebn.cn",
+      "https://op.micgqv.cn",
+      "https://op.mlqqin.cn",
+      "https://op.rfcbyf.cn",
+      "https://qw.oolrvd.cn",
+      "https://as.oolrvd.cn",
+      "https://qw.mkimfs.cn",
+      "https://as.mkimfs.cn",
+      "https://qw.mlqqin.cn",
+      "https://as.mlqqin.cn",
+      "https://qw.xqysih.cn",
+      "https://as.xqysih.cn",
       "https://",
     ],
   },
@@ -757,6 +770,9 @@ definePackage({
             headers: {
               "User-Agent": UA,
               Referer: SITE + "/",
+              // 部分 CDN 在 Range: bytes=0-1 探测时返回 Content-Encoding: gzip 的 2 字节残片
+              // （解压后为空，AVPlayer 解析清单失败）。强制明文响应，避免「解析媒体…」卡死。
+              "Accept-Encoding": "identity",
             },
             // 直链无重定向；腾讯 CDN 对 HEAD 返回 405，跳过 App 的预探测避免卡在探测/解析阶段
             skipRedirectProbe: true,
