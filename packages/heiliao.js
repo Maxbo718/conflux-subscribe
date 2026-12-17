@@ -4,7 +4,7 @@
  * 封面为 AES-128-CBC 加密的图片，需经 settings.imgProxy 指向的解密代理解出明文
  */
 
-var VERSION = "1.1.1";
+var VERSION = "1.1.2";
 var SITE = "https://heiliao.com";
 var UA =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
@@ -760,6 +760,8 @@ definePackage({
             },
             // 直链无重定向；腾讯 CDN 对 HEAD 返回 405，跳过 App 的预探测避免卡在探测/解析阶段
             skipRedirectProbe: true,
+            // 固定系统播放器（AVPlayer）：内置 app 播放器在此源上卡「解析媒体...」
+            player: "system",
           });
         }
         if (!out.length) fail("unavailable", "没有取到可用的播放地址", true);

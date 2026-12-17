@@ -2,7 +2,7 @@
   "format": 1,
   "title": "Minis 自建扩展源",
   "description": "黄果短剧、瓜子影视、抖音直播、黑料网等 Conflux 扩展（黄果全集播放 / 瓜子榜单与全站换源 / 抖音公开直播 / 黑料吃瓜多线路）。添加后在扩展列表启用即可。",
-  "updated": "2026-12-17T03:31:12Z",
+  "updated": "2026-12-17T04:30:46Z",
   "packages": [
     {
       "id": "conflux.aigo",
@@ -107,7 +107,7 @@
     {
       "id": "conflux.heiliao",
       "title": "黑料网",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "engine": 1,
       "types": [
         "widget",
@@ -119,10 +119,10 @@
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/heiliao.js",
       "description": "黑料网（heiliao.com）吃瓜视频：4 个首页栏目、8 分类浏览（tabs）、关键词搜索、详情多线路播放。封面为 AES 密文，自带解密代理默认值，无需配置。",
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/heiliao.png",
-      "changelog": "1.1.1：修复点击播放一直转圈——① permissions 补全 https:// 通配（播放 CDN/密钥/分片域名每次下发都变，旧版 App 按 permissions 拦截播放器请求时漏写会卡在解析阶段）；② 直链播放源设 skipRedirectProbe:true，跳过预探测（黑料网腾讯 CDN 对 HEAD 返回 405）。数据解析与多段逻辑同 1.1.0。",
-      "md5": "7c7a4fb99c29359d36bdd2e6cdcfab0c",
-      "size": 25916,
-      "updated": "2026-12-17T03:31:12Z"
+      "changelog": "1.1.2：播放源固定 player:\"system\"（系统 AVPlayer），排查内置 app 播放器在此源上一直卡「解析媒体...」；保留 1.1.1 的播放 CDN 权限通配与 skipRedirectProbe:true。更新后请彻底关闭并重新打开 Conflux 再试。",
+      "md5": "03bbd08504eebbe2ff255a8ef3451158",
+      "size": 26056,
+      "updated": "2026-12-17T04:30:46Z"
     },
     {
       "id": "conflux.heitao",
