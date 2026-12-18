@@ -14,7 +14,7 @@
  *  - token 只在内存里缓存（context 级）；ctx.storage 仅在 detail/playback 使用。
  *  - 设备号由固定种子派生 ⇒ 同一份包在同一 App 内是同一个匿名设备账号。
  */
-var VERSION = "2.5.0";
+var VERSION = "2.5.1";
 /* 包图标：SF Symbol（原来的图标 png 挂在中转 Worker 上，已随直连改造下线） */
 var ICON = "https://maxbo718.github.io/conflux-subscribe/icons/guazi.png";
 
@@ -1081,14 +1081,10 @@ function listItem(ctx, row) {
   var total = num(d.total);
   var eps = num(d.episode_count);
   var count = total > 0 ? total : eps;
+  if (d.paid) return null;
   var bits = [];
   if (year) bits.push(year.slice(0, 4));
   if (count > 0) bits.push(count + " 集");
-  if (d.paid) {
-    /* 仅改变展示标题；ref 中的干净片名不变。存在付费集≠全片受限。 */
-    item.title = "【含会员集】" + item.title;
-    bits.push("含会员集");
-  }
   if (bits.length) item.subtitle = bits.join(" · ");
   return item;
 }
@@ -1099,18 +1095,13 @@ function episodesOf(detail, vodId, cover) {
   list.forEach(function (row) {
     var e = asObject(row);
     var n = num(e.n) || out.length + 1;
+    if (str(e.pay) === "0") return;
     var ep = {
       season: 1,
       episode: n,
       title: pick(e.title, "第 " + n + " 集"),
       ref: { source: "custom", id: digits(e.id), mediaType: "movie" },
     };
-    /* pay_playable="0" ⇒ 该集站方限会员（实测免费集为 "1"） */
-    if (str(e.pay) === "0") {
-      ep.paywalled = true;
-      /* 官方红果已验证的原生 VIP 标签；内部 paywalled 不会自动显示。 */
-      ep.badges = [{ title: "VIP", color: "#F5C518" }];
-    }
     /* 分集剧照：站方无独立剧照，按 pitfall #1 铁律双通道注入（stills + 单集全量图字段） */
     if (cover) {
       ep.image = cover;
@@ -2401,6 +2392,11 @@ definePackage({
         var raw = await apiGet(ctx, "/catalog/" + vodId);
         var detail = (raw && typeof raw === "object") ? raw : asJson(raw) || {};
         var eps = episodesOf(detail, vodId, null);
+        var hiddenPaid = 0;
+        var listRows = asArray(detail && detail.list);
+        for (var hp = 0; hp < listRows.length; hp++) {
+          if (str(listRows[hp].pay) === "0") hiddenPaid++;
+        }
 
         /* 封面/标题来自 ref.id 打包（目录接口只给分集；ctx.storage 在 widget 里会崩，已弃用） */
         var meta = parsed.meta || {};
@@ -2425,30 +2421,16 @@ definePackage({
         if (year) out.releaseDate = year;
         var bits = [];
         if (year) bits.push(year.slice(0, 4));
-        /* 剧集：已更新集数与总集数不同时写成「更新至 N 集（共 M 集）」 */
+        /* 已按用户要求移除会员集；有隐藏集时用「可看 N 集（共 M 集）」避免误读为更新进度 */
         var totalN = num(meta.n);
         if (isMovie) {
           bits.push("电影");
+        } else if (hiddenPaid > 0) {
+          bits.push(eps.length + " 集可看" + (totalN > eps.length ? "（共 " + totalN + " 集）" : ""));
         } else if (totalN > eps.length) {
           bits.push("更新至 " + eps.length + " 集（共 " + totalN + " 集）");
         } else {
           bits.push(eps.length + " 集");
-        }
-        /* 会员集提示：详情页先说明，别等点了播放才报错（站方 300「开通会员后观看」） */
-        var payAll = eps.length > 0, paySome = false;
-        for (var pi = 0; pi < eps.length; pi++) {
-          if (eps[pi].paywalled) paySome = true; else payAll = false;
-        }
-        if (paySome) {
-          var membership = payAll ? "会员专享" : "含会员集";
-          /* 显示标题承担电影提示，不依赖宿主一定展示 subtitle 或异常消息。 */
-          out.title = "【" + membership + "】" + out.title;
-          var notice = payAll
-            ? "站方会员专享：当前全部集数需在瓜子开通会员后观看。"
-            : "本片含站方会员集；免费集可正常播放，受限集需在瓜子开通会员后观看。";
-          out.description = notice + (out.description ? "\n\n" + str(out.description) : "");
-          out.overview = notice + (out.overview ? "\n\n" + str(out.overview) : "");
-          bits.push(membership);
         }
         out.subtitle = bits.join(" · ");
 
@@ -2503,8 +2485,9 @@ definePackage({
         if (packed) {
           try {
             var cat = await apiGet(ctx, "/catalog/" + id);
-            eps = asArray(cat && cat.list);
+            eps = asArray(cat && cat.list).filter(function (e) { return str(e.pay) !== "0"; });
           } catch (err) { eps = []; }
+          if (!eps.length) return [];
           if (eps.length) {
             var chosen = null;
             for (var i = 0; i < eps.length; i++) {
@@ -2513,9 +2496,6 @@ definePackage({
             if (!chosen) chosen = eps[0];
             vurlId = digits(chosen.id) || id;
             epTitle = pick(chosen.title);
-            /* 会员集：pay_playable="0" ⇒ 站方限会员，直接给准确提示，
-               既不发注定失败的播放请求，也不谎报“无可播放资源”。 */
-            if (chosen.pay === "0") fail(PAYWALL_MSG, "not_found");
           }
         }
         /* 电影不挂「第N集」标签：以 ref.mediaType 为准（详情已判定形态），
@@ -2537,12 +2517,11 @@ definePackage({
         if (!lines.length && !packed) {
           try {
             var cat2 = await apiGet(ctx, "/catalog/" + id);
-            var eps2 = asArray(cat2 && cat2.list);
+            var eps2 = asArray(cat2 && cat2.list).filter(function (e) { return str(e.pay) !== "0"; });
             if (eps2.length) {
               var pickEp = eps2[0];
               for (var k = 0; k < eps2.length; k++) { if (want && num(eps2[k].n) === want) { pickEp = eps2[k]; break; } }
               vurlId = digits(pickEp.id) || id;
-              if (pickEp.pay === "0") fail(PAYWALL_MSG, "not_found");
               var play2 = await apiGet(ctx, "/play/" + vurlId);
               lines = asArray(play2 && play2.list);
               if (str(ref.mediaType) !== "movie") epLabel = pick(pickEp.title);
