@@ -107,7 +107,7 @@
     {
       "id": "conflux.heiliao",
       "title": "黑料网",
-      "version": "1.1.4",
+      "version": "1.1.5",
       "engine": 1,
       "types": [
         "widget",
@@ -119,10 +119,10 @@
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/heiliao.js",
       "description": "黑料网（heiliao.com）吃瓜视频：4 个首页栏目、8 分类浏览（tabs）、关键词搜索、详情多线路播放。封面为 AES 密文，自带解密代理默认值，无需配置。",
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/heiliao.png",
-      "changelog": "1.1.4：Conflux 3.0 播放器不支持 AES-128 HLS（黑料网/51吃瓜/黄果同报 Invalid data）。改为经独立 Cloudflare Worker 解密中转（只代理 heiliao CDN），播放器收到无加密 HLS；新增中转域名权限。",
-      "md5": "a07e2f0231393617e4f9dd20063d11eb",
-      "size": 27731,
-      "updated": "2026-12-18T06:44:12Z"
+      "changelog": "1.1.5：回退播放到直连源站（去掉 Cloudflare Worker 中转）。Conflux 正式版 AVPlayer 原生支持 AES-128 HLS；同时保留 v1.1.0 的多段视频、封面/栏目修复。",
+      "md5": "382feb750f5ee73e905ddbc07915212f",
+      "size": 26677,
+      "updated": "2026-12-18T23:18:02Z"
     },
     {
       "id": "conflux.heitao",

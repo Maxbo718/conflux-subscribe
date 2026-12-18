@@ -4,41 +4,14 @@
  * 封面为 AES-128-CBC 加密的图片，需经 settings.imgProxy 指向的解密代理解出明文
  */
 
-var VERSION = "1.1.4";
+var VERSION = "1.1.5";
 var SITE = "https://heiliao.com";
-// AES-128 HLS 解密中转（Cloudflare Worker，独立部署，只代理 heiliao CDN）
-var RELAY = "https://hlhls.113210833.xyz";
 var UA =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 
 // 详情页剧照/相关推荐上限，避免一次返回过多图片拖慢列表渲染
 var MAX_STILLS = 12;
 var MAX_RELATED = 12;
-
-// base64url（纯 JS，避免依赖运行时可能没有的 btoa）；只用于 ASCII 的签名 URL
-var B64URL_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-function b64urlEncode(str) {
-  var s = String(str);
-  var out = "";
-  var i = 0;
-  while (i < s.length) {
-    var c1 = s.charCodeAt(i++) & 0xff;
-    var has2 = i < s.length;
-    var c2 = has2 ? s.charCodeAt(i++) & 0xff : 0;
-    var has3 = i < s.length;
-    var c3 = has3 ? s.charCodeAt(i++) & 0xff : 0;
-    out += B64URL_CHARS.charAt(c1 >> 2);
-    out += B64URL_CHARS.charAt(((c1 & 3) << 4) | (c2 >> 4));
-    if (!has2) break;
-    out += B64URL_CHARS.charAt(((c2 & 15) << 2) | (c3 >> 6));
-    if (!has3) break;
-    out += B64URL_CHARS.charAt(c3 & 63);
-  }
-  return out;
-}
-function relayPlaylistUrl(url) {
-  return RELAY + "/v1/p/" + b64urlEncode(url) + ".m3u8";
-}
 
 var CATS = [
   { slug: "hlcg", title: "最新黑料" },
@@ -570,7 +543,6 @@ definePackage({
       "https://pic.vojggi.cn",
       "https://new.vojggi.cn",
       "https://hl.113210833.xyz",
-      RELAY,
       // 常规播放 CDN 与密钥/分片 CDN（站点会轮换子域，显式列出以兼容按 host 校验的 App 版本）
       "https://op.orwebn.cn",
       "https://op.micgqv.cn",
@@ -793,8 +765,8 @@ definePackage({
           out.push({
             id: "line-" + out.length,
             name: line.name || "线路" + (l + 1),
-            // Conflux 3.0 播放器缺 AES-128 HLS 的 crypto 支持：经自己的 Worker 解开分片后再交给播放器
-            url: relayPlaylistUrl(line.url),
+            // Conflux 正式版 AVPlayer 原生支持 AES-128 HLS，直接用源站 URL
+            url: line.url,
             description: p.type === "hls" ? "HLS" : "",
             headers: {
               "User-Agent": UA,
