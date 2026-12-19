@@ -14,7 +14,7 @@
  *  - token 只在内存里缓存（context 级）；ctx.storage 仅在 detail/playback 使用。
  *  - 设备号由固定种子派生 ⇒ 同一份包在同一 App 内是同一个匿名设备账号。
  */
-var VERSION = "2.5.1";
+var VERSION = "2.5.2";
 /* 包图标：SF Symbol（原来的图标 png 挂在中转 Worker 上，已随直连改造下线） */
 var ICON = "https://maxbo718.github.io/conflux-subscribe/icons/guazi.png";
 
@@ -1310,11 +1310,6 @@ var LIBRARY_TYPES = [
     "subs": []
   },
   {
-    "id": "75",
-    "name": "AI剧场",
-    "subs": []
-  },
-  {
     "id": "39",
     "name": "分类39",
     "subs": []
@@ -2220,22 +2215,6 @@ definePackage({
         return loadLibrary(ctx, input, "70", "0");
       },
     },
-    {
-      type: "widget",
-      id: "library-75",
-      title: "AI剧场片库",
-      description: "完整AI剧场片库 · 站方实时列表与分页",
-      template: "backdrop-rail",
-      families: ["extraLarge"],
-      header: "list",
-      ref: { source: "custom", id: "list:library:75:0" },
-      placeholderData: PLACEHOLDER_RANK,
-      cache: { ttlSeconds: 1800 },
-      load: async function (ctx, input) {
-        return loadLibrary(ctx, input, "75", "0");
-      },
-    },
-
     /* 站方分类39：仅ID与数据已确认，尚无可靠原名，不臆造栏目标签。 */
     {
       type: "widget",
