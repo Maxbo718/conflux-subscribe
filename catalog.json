@@ -2,7 +2,7 @@
   "format": 1,
   "title": "Minis 自建扩展源",
   "description": "黄果短剧、瓜子影视、抖音直播、黑料网等 Conflux 扩展（黄果全集播放 / 瓜子榜单与全站换源 / 抖音公开直播 / 黑料吃瓜多线路）。添加后在扩展列表启用即可。",
-  "updated": "2026-12-17T04:30:46Z",
+  "updated": "2026-12-19T03:57:01Z",
   "packages": [
     {
       "id": "conflux.aigo",
@@ -88,7 +88,7 @@
     {
       "id": "conflux.guazi",
       "title": "瓜子影视",
-      "version": "2.5.4",
+      "version": "2.5.5",
       "engine": 1,
       "types": [
         "widget",
@@ -100,9 +100,9 @@
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/guazi.js",
       "description": "可配置周榜 + 5 个流媒体新片榜 + 全站播放；周榜在小组件参数中选择类型。",
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/guazi.png",
-      "changelog": "2.5.4：按用户选择只删 AI剧场入口；混合会员剧恢复完整集数，不再按 pay_playable/pay_type 删集；会员集播放仍受站方会员限制。",
-      "md5": "d7b5be91e5bb0e96cfb959f20ce3b417",
-      "size": 96452
+      "changelog": "2.5.5：全局片库、首页榜单及搜索统一隐藏 t_id=75 的 AI剧场作品；普通 AI漫剧等其它分类不变；会员集完整展示策略保持。",
+      "md5": "a296f7f1dd9959a2a691ef3f9cbd0d62",
+      "size": 96546
     },
     {
       "id": "conflux.heiliao",

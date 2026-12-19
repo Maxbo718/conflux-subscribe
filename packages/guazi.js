@@ -14,7 +14,7 @@
  *  - token 只在内存里缓存（context 级）；ctx.storage 仅在 detail/playback 使用。
  *  - 设备号由固定种子派生 ⇒ 同一份包在同一 App 内是同一个匿名设备账号。
  */
-var VERSION = "2.5.4";
+var VERSION = "2.5.5";
 /* 包图标：SF Symbol（原来的图标 png 挂在中转 Worker 上，已随直连改造下线） */
 var ICON = "https://maxbo718.github.io/conflux-subscribe/icons/guazi.png";
 
@@ -946,6 +946,8 @@ function normRows(rows) {
   var out = [];
   for (var i = 0; i < rows.length; i++) {
     var r = asObject(rows[i]);
+    var tid = trim(r.t_id || r.tid || r.d_type || r.type_id);
+    if (tid === "75") continue;
     var id = digits(r.vod_id || r.id);
     if (!id) continue;
     var total = num(r.vod_continu) || num(r.d_total) || num(r.total);
