@@ -88,7 +88,7 @@
     {
       "id": "conflux.guazi",
       "title": "瓜子影视",
-      "version": "2.5.2",
+      "version": "2.5.3",
       "engine": 1,
       "types": [
         "widget",
@@ -100,9 +100,9 @@
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/guazi.js",
       "description": "可配置周榜 + 5 个流媒体新片榜 + 全站播放；周榜在小组件参数中选择类型。",
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/guazi.png",
-      "changelog": "2.5.2：移除 AI剧场空入口——删除 library-75 widget 与 LIBRARY_TYPES 的 75 分类；2.5.1 的会员集过滤保持。签名/deviceId/取流/权限未动。",
-      "md5": "f6765468bd31dfc527159d66e4a755de",
-      "size": 96850
+      "changelog": "2.5.3：会员集过滤补上 pay_type=2（部分混合剧 playable 仍为 1），标题含会员/付费也过滤；详情、可看集数、播放主/兜底路径统一；2.5.1/2.5.2 的会员集与 AI剧场入口移除保持。",
+      "md5": "7aa7625f4c6d6a286ea9369bf131a563",
+      "size": 97531
     },
     {
       "id": "conflux.heiliao",

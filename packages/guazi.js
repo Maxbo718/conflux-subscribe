@@ -14,7 +14,7 @@
  *  - token 只在内存里缓存（context 级）；ctx.storage 仅在 detail/playback 使用。
  *  - 设备号由固定种子派生 ⇒ 同一份包在同一 App 内是同一个匿名设备账号。
  */
-var VERSION = "2.5.2";
+var VERSION = "2.5.3";
 /* 包图标：SF Symbol（原来的图标 png 挂在中转 Worker 上，已随直连改造下线） */
 var ICON = "https://maxbo718.github.io/conflux-subscribe/icons/guazi.png";
 
@@ -246,6 +246,15 @@ var PLACEHOLDER_SEARCH = {
 
 /* ---------- 基础工具 ---------- */
 function str(v) { return typeof v === "string" ? v : (v === null || v === undefined ? "" : String(v)); }
+/* 单集付费判定：站方有两个字段，pay_playable=0 是会员集；
+   pay_type=2 也是会员集（部分混合剧只给 type=2，playable 仍为 1，旧版只看前者会漏）。
+   标题里明确写“会员集/会员专享”的也一律不展示。 */
+function isPaidEpisode(e) {
+  var pay = str(e && e.pay);
+  var type = str(e && e.pay_type);
+  var title = str(e && e.title);
+  return pay === "0" || type === "2" || /会员专享|会员集|VIP|付费|购买|充值/.test(title);
+}
 function num(v) { var n = parseInt(v, 10); return isNaN(n) ? 0 : n; }
 function digits(v) { return str(v).replace(/\D+/g, ""); }
 function trim(v) { return str(v).replace(/^\s+|\s+$/g, ""); }
@@ -958,7 +967,7 @@ function normRows(rows) {
       total: total,
       desc: pick(r.sub_title || r.vod_remarks),
       /* pay_has_paid_episode=1 ⇒ 站方该片含会员付费集（实测 tid=75 全库如此） */
-      paid: str(r.pay_has_paid_episode) === "1",
+      paid: str(r.pay_has_paid_episode) === "1" || str(r.pay_has_paid_episode).toLowerCase() === "true",
     });
   }
   return out;
@@ -1002,7 +1011,7 @@ async function apiGet(ctx, path, query, opts) {
       if (!e.id) continue;
       var n = num(e.sort) || eps.length + 1;
       /* pay_playable：实测免费集为 "1"、会员集为 "0"，可在请求播放前就判定 */
-      eps.push({ id: digits(e.id), n: n, title: pick(e.title, "第 " + n + " 集"), pay: str(e.pay_playable) });
+      eps.push({ id: digits(e.id), n: n, title: pick(e.title, "第 " + n + " 集"), pay: str(e.pay_playable), pay_type: str(e.pay_type) });
     }
     return { list: eps };
   }
@@ -1082,6 +1091,8 @@ function listItem(ctx, row) {
   var eps = num(d.episode_count);
   var count = total > 0 ? total : eps;
   if (d.paid) return null;
+  var paidFlag = str(d.paid).toLowerCase();
+  if (paidFlag === "1" || paidFlag === "true") return null;
   var bits = [];
   if (year) bits.push(year.slice(0, 4));
   if (count > 0) bits.push(count + " 集");
@@ -1095,7 +1106,7 @@ function episodesOf(detail, vodId, cover) {
   list.forEach(function (row) {
     var e = asObject(row);
     var n = num(e.n) || out.length + 1;
-    if (str(e.pay) === "0") return;
+    if (isPaidEpisode(e)) return;
     var ep = {
       season: 1,
       episode: n,
@@ -2374,7 +2385,7 @@ definePackage({
         var hiddenPaid = 0;
         var listRows = asArray(detail && detail.list);
         for (var hp = 0; hp < listRows.length; hp++) {
-          if (str(listRows[hp].pay) === "0") hiddenPaid++;
+          if (isPaidEpisode(listRows[hp])) hiddenPaid++;
         }
 
         /* 封面/标题来自 ref.id 打包（目录接口只给分集；ctx.storage 在 widget 里会崩，已弃用） */
@@ -2464,7 +2475,7 @@ definePackage({
         if (packed) {
           try {
             var cat = await apiGet(ctx, "/catalog/" + id);
-            eps = asArray(cat && cat.list).filter(function (e) { return str(e.pay) !== "0"; });
+            eps = asArray(cat && cat.list).filter(function (e) { return !isPaidEpisode(e); });
           } catch (err) { eps = []; }
           if (!eps.length) return [];
           if (eps.length) {
@@ -2496,7 +2507,7 @@ definePackage({
         if (!lines.length && !packed) {
           try {
             var cat2 = await apiGet(ctx, "/catalog/" + id);
-            var eps2 = asArray(cat2 && cat2.list).filter(function (e) { return str(e.pay) !== "0"; });
+            var eps2 = asArray(cat2 && cat2.list).filter(function (e) { return !isPaidEpisode(e); });
             if (eps2.length) {
               var pickEp = eps2[0];
               for (var k = 0; k < eps2.length; k++) { if (want && num(eps2[k].n) === want) { pickEp = eps2[k]; break; } }
