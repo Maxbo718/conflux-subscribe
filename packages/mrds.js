@@ -1,12 +1,21 @@
 /*
- * 每日大赛（mrds66.com）· Conflux 扩展包
+ * 每日大赛（mrds66.com / 镜像 mrds.com）· Conflux 扩展包
  * 数据源：站点公开 HTML（分类页 / 搜索页 / 详情页）
  * 封面为 AES-128-CBC 加密图片，必须经 settings.imgProxy 指向的解密代理解出明文
  * 视频为直连 HLS（AES-128），仅 playback 返回，不进列表/详情
+ *
+ * v1.0.2：多线路。主域 mrds66.com 在部分地区被 UDP53 投毒（连接即拒/TLS 失败），
+ * 真 IP 上又有 CloudFront PoW 挑战页（403 Loading）；镜像 www.mrds.com 匿名可取。
+ * HOSTS 顺序尝试，记住首个返回真实页面的线路；封面同时兼容镜像的 z-bg-loader-url。
  */
 
-var VERSION = "1.0.1";
+var VERSION = "1.0.2";
+// 展示用主域（site/icon/文档）；实际抓取走 HOSTS
 var SITE = "https://www.mrds66.com";
+// 抓取线路：镜像在前（2026-12-25 实测匿名 200），主域在后兜底
+var HOSTS = ["https://www.mrds.com", SITE];
+// 进程内记住首个可用线路；失败时重置后按顺序重试
+var liveHost = null;
 var UA =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 
@@ -133,39 +142,100 @@ function imgOf(st, url) {
   return st.imgProxy + encodeURIComponent(u);
 }
 
-function webHeaders(refPath) {
+function webHeaders(host, refPath) {
   return {
     "User-Agent": UA,
     Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
     "Accept-Language": "zh-CN,zh;q=0.9",
-    Referer: SITE + (refPath || "/"),
+    Referer: host + (refPath || "/"),
   };
 }
 
+// 响应头里的 location（运行时键名大小写不保证）
+function locationOf(headers) {
+  if (!headers) return "";
+  for (var k in headers) {
+    if (k.toLowerCase() === "location") return String(headers[k]);
+  }
+  return "";
+}
+
+// CloudFront PoW 挑战页：<title>Loading</title> + document.cookie="mdv=...
+function isChallengePage(html) {
+  return /<title>Loading<\/title>/.test(html) || /document\.cookie\s*=\s*"mdv=/.test(html);
+}
+
+// 按线路取页面；返回 HTML 字符串，404 返回 null；全部线路失败才 fail
 async function fetchHTML(ctx, path, ttl) {
-  var res;
-  try {
-    res = await ctx.http.get(SITE + path, {
-      headers: webHeaders(),
-      timeoutMs: 20000,
-      cacheTtlSeconds: ttl,
-    });
-  } catch (e) {
-    fail("unavailable", "每日大赛连接失败：" + (e && e.message ? e.message : "网络异常"), true);
+  var order = liveHost ? [liveHost].concat(HOSTS.filter(function (h) { return h !== liveHost; })) : HOSTS.slice();
+  var lastErr = null;
+  var lastCode = "unavailable";
+  var lastRetry = true;
+  // 记录本线路失败原因；403/4xx 不可重试，429/5xx/网络错误可重试
+  function note(host, msg, code, retry) {
+    lastErr = msg;
+    lastCode = code;
+    lastRetry = retry;
+    if (liveHost === host) liveHost = null;
   }
-  if (!res) fail("unavailable", "每日大赛无响应", true);
-  var s = res.status;
-  if (s >= 200 && s < 300) {
+  for (var i = 0; i < order.length; i++) {
+    var host = order[i];
+    var res;
+    try {
+      res = await ctx.http.get(host + path, {
+        headers: webHeaders(host),
+        timeoutMs: 20000,
+        cacheTtlSeconds: ttl,
+      });
+    } catch (e) {
+      // TLS/连接失败：典型的 DNS 投毒表现，换下一线路
+      note(host, "连接失败：" + (e && e.message ? e.message : "网络异常"), "unavailable", true);
+      continue;
+    }
+    if (!res) {
+      note(host, "无响应", "unavailable", true);
+      continue;
+    }
+    var s = res.status;
     var d = res.data;
-    if (typeof d === "string") return d;
-    if (d === null || d === undefined) return "";
-    return String(d);
+    if (typeof d !== "string") d = d === null || d === undefined ? "" : String(d);
+    // 镜像对无结果搜索 302 到 /search-empty/，按空列表处理（不跟跳转时也正确）
+    if (s >= 300 && s < 400) {
+      var loc = locationOf(res.headers);
+      if (/\/search-empty\//.test(loc) || /\/search-empty\//.test(path)) {
+        liveHost = host;
+        return "";
+      }
+      note(host, "跳转（HTTP " + s + "）", "unavailable", false);
+      continue;
+    }
+    if (s === 404) {
+      liveHost = host;
+      return null;
+    }
+    if (s >= 200 && s < 300) {
+      if (isChallengePage(d)) {
+        note(host, "拒绝访问（站点风控挑战页）", "unavailable", false);
+        continue;
+      }
+      liveHost = host;
+      return d;
+    }
+    if (s === 403) {
+      note(host, "拒绝访问（可能触发了站点风控）", "unavailable", false);
+      continue;
+    }
+    if (s === 429) {
+      note(host, "限流，稍后再试", "rate_limited", true);
+      continue;
+    }
+    if (s >= 500) {
+      note(host, "服务异常（HTTP " + s + "）", "unavailable", true);
+      continue;
+    }
+    note(host, "请求失败（HTTP " + s + "）", "unavailable", false);
   }
-  if (s === 404) return null;
-  if (s === 403) fail("unavailable", "每日大赛拒绝访问（可能触发了站点风控）", false);
-  if (s === 429) fail("rate_limited", "每日大赛限流，稍后再试", true);
-  if (s >= 500) fail("unavailable", "每日大赛服务异常（HTTP " + s + "）", true);
-  fail("unavailable", "每日大赛请求失败（HTTP " + s + "）", false);
+  fail(lastCode, "每日大赛" + (lastErr || "连接失败"), lastRetry);
 }
 
 /* ---------------- 列表页解析 ---------------- */
@@ -212,6 +282,9 @@ function parseFeed(html) {
       seg.match(/loadBannerDirect\(\s*'([^']+)'/) ||
       seg.match(/loadBannerDirect\(\s*"([^"]+)"/) ||
       seg.match(/loadBackgroundImage\(\s*'([^']+)'/) ||
+      // 镜像 mrds.com（2026-12-25 实测）：封面在 z-bg-loader-url / itemprop=image
+      seg.match(/z-bg-loader-url="([^"]+)"/) ||
+      seg.match(/itemprop="image"[^>]*content="([^"]+)"/) ||
       seg.match(/data-src="([^"]+)"/);
     var dm = seg.match(/itemprop="datePublished"[^>]*content="([^"]+)"/);
     var tagsM = seg.match(/<span>([^<]*,[^<]*)<\/span>/);
@@ -393,6 +466,18 @@ function parseDetail(html, id) {
 
   var players = parsePlayers(html);
 
+  // 封面兜底（镜像 mrds.com 无 data-xkrkllgl 剧照、dplayer 无 pic）：取 itemprop=image，
+  // 但排除主题目录里的通用 social 图
+  var cover = "";
+  var coverRe = /itemprop="image"[^>]*content="([^"]+)"/g;
+  var cm;
+  while ((cm = coverRe.exec(html))) {
+    var cu = decodeEntities(cm[1]);
+    if (/\/usr\/themes\//.test(cu)) continue;
+    cover = cu;
+    break;
+  }
+
   return {
     id: String(id),
     title: title,
@@ -401,6 +486,7 @@ function parseDetail(html, id) {
     tagNames: tagNames ? tagNames.split(",").filter(Boolean) : [],
     description: desc ? decodeEntities(desc) : "",
     stills: uniq(stills),
+    cover: cover,
     players: players,
   };
 }
@@ -409,7 +495,7 @@ function parseDetail(html, id) {
 
 function detailToItem(ctx, d) {
   var st = settingsOf(ctx);
-  var cover = (d.players[0] && d.players[0].pic) || d.stills[0] || "";
+  var cover = (d.players[0] && d.players[0].pic) || d.stills[0] || d.cover || "";
 
   var detail = {
     ref: { source: "custom", id: d.id },
@@ -469,18 +555,20 @@ function detailToItem(ctx, d) {
 definePackage({
   id: "conflux.mrds",
   title: "每日大赛",
-  description: "每日大赛（mrds66.com）吃瓜短视频：20 个分类浏览、搜索、详情、多段播放",
+  description: "每日大赛吃瓜短视频：20 个分类浏览、搜索、详情、多段播放（mrds66.com 主域 + mrds.com 镜像双线路）",
   author: "Minis",
   site: SITE,
-  icon: SITE + "/favicon.ico",
+  icon: HOSTS[0] + "/favicon.ico",
   version: VERSION,
   engine: 1,
   permissions: {
-    // 站点本体 + 图床 + 默认解密代理（imgProxy 改到别的域需同步这里）
+    // 抓取线路（主域 + 镜像）+ 图床 + 默认解密代理（imgProxy 改到别的域需同步这里）
     network: [
       SITE,
+      "https://www.mrds.com",
       "https://pic.ollkqg.cn",
       "https://pic.ljsjlr.cn",
+      "https://pic.utukdp.cn",
       "https://mrdsimg.113210833.xyz",
     ],
   },
@@ -700,7 +788,7 @@ definePackage({
             description: p.type === "hls" || /\.m3u8/.test(line.url) ? "HLS" : "",
             headers: {
               "User-Agent": UA,
-              Referer: SITE + "/",
+              Referer: (liveHost || HOSTS[0]) + "/",
             },
           });
         }

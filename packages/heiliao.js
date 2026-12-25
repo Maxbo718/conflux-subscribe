@@ -2,9 +2,10 @@
  * 黑料网（heiliao.com）· Conflux 扩展包
  * 数据源：站点公开 HTML（分类页 / 详情页）与站内搜索 JSON 接口
  * 封面为 AES-128-CBC 加密的图片，需经 settings.imgProxy 指向的解密代理解出明文
+ * v1.1.6：搜索接口 -9999（站方无结果/关键词被过滤）按空结果处理，不再报「搜索关键词无效」
  */
 
-var VERSION = "1.1.5";
+var VERSION = "1.1.6";
 var SITE = "https://heiliao.com";
 var UA =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
@@ -292,7 +293,9 @@ async function searchJSON(ctx, word, page) {
     }
   }
   if (!data || typeof data !== "object") fail("unavailable", "黑料网搜索返回为空", true);
-  if (data.code === -9999) fail("invalid_params", "搜索关键词无效", false);
+  // -9999 = 站方对「无结果/被过滤关键词」的回复（2026-12-25 实测：同一关键词从另一出口
+  // 返回 code 0 + 空 list），按空结果处理而不是报错
+  if (data.code === -9999) return {};
   if (data.code !== 0) fail("unavailable", "黑料网搜索出错：" + (data.msg || data.code), true);
   return data.data || {};
 }
