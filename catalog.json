@@ -2,7 +2,7 @@
   "format": 1,
   "title": "Minis 自建扩展源",
   "description": "黄果短剧、瓜子影视、抖音直播、黑料网等 Conflux 扩展（黄果全集播放 / 瓜子榜单与全站换源 / 抖音公开直播 / 黑料吃瓜多线路）。添加后在扩展列表启用即可。",
-  "updated": "2026-12-25T15:11:23Z",
+  "updated": "2026-12-27T23:54:18Z",
   "packages": [
     {
       "id": "conflux.aigo",
@@ -88,7 +88,7 @@
     {
       "id": "conflux.guazi",
       "title": "瓜子影视",
-      "version": "2.5.5",
+      "version": "2.5.6",
       "engine": 1,
       "types": [
         "widget",
@@ -101,8 +101,8 @@
       "description": "可配置周榜 + 5 个流媒体新片榜 + 全站播放；周榜在小组件参数中选择类型。",
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/guazi.png",
       "changelog": "2.5.5：全局片库、首页榜单及搜索统一隐藏 t_id=75 的 AI剧场作品；普通 AI漫剧等其它分类不变；会员集完整展示策略保持。",
-      "md5": "a296f7f1dd9959a2a691ef3f9cbd0d62",
-      "size": 96546
+      "md5": "54c62553a1c638a0f5a01062dae1ea55",
+      "size": 96791
     },
     {
       "id": "conflux.heiliao",
