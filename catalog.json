@@ -253,10 +253,12 @@
         "detail",
         "playback"
       ],
-      "path": "test/hls-matrix.js",
       "md5": "84d02655c0ed06b527ecdd82993de9be",
       "size": 2599,
-      "note": "播放器排障用，8 种最小 HLS 变体；诊断完会移除"
+      "url": "https://maxbo718.github.io/conflux-subscribe/test/hls-matrix.js",
+      "description": "播放器排障用：8 种最小 HLS 变体（VOD/直播/AES/跨主机key/fMP4/HEVC/MP4/MIME），逐条点开看哪条能播。诊断完移除。",
+      "icon": "https://maxbo718.github.io/conflux-subscribe/icons/guazi.png",
+      "changelog": "0.1.0 初版"
     }
   ]
 }
