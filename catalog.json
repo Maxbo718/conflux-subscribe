@@ -2,7 +2,7 @@
   "format": 1,
   "title": "Minis 自建扩展源",
   "description": "黄果短剧、瓜子影视、抖音直播、黑料网等 Conflux 扩展（黄果全集播放 / 瓜子榜单与全站换源 / 抖音公开直播 / 黑料吃瓜多线路）。添加后在扩展列表启用即可。",
-  "updated": "2026-12-28T00:41:23Z",
+  "updated": "2026-12-28T09:28:00Z",
   "packages": [
     {
       "id": "conflux.aigo",
@@ -242,24 +242,6 @@
       "size": 22899,
       "updated": "2026-12-08T15:39:24Z",
       "changelog": "1.0.1：基于用户真机验收通过的1.0.0保守优化，分类数据与静态预览压紧、分类ID预索引，包体缩小18.3%；保留两入口、133/143分类、搜索分页与播放语义。补七猫官网图标。"
-    },
-    {
-      "id": "test.hlsmatrix",
-      "title": "HLS 诊断（临时）",
-      "version": "0.1.1",
-      "engine": 1,
-      "types": [
-        "list",
-        "search",
-        "detail",
-        "playback"
-      ],
-      "md5": "4b5c7946b52d40992bba1213c425c4cd",
-      "size": 2993,
-      "url": "https://maxbo718.github.io/conflux-subscribe/test/hls-matrix.js",
-      "description": "播放器排障用：8 种最小 HLS 变体（VOD/直播/AES/跨主机key/fMP4/HEVC/MP4/MIME），逐条点开看哪条能播。诊断完移除。",
-      "icon": "https://maxbo718.github.io/conflux-subscribe/icons/guazi.png",
-      "changelog": "0.1.0 初版"
     }
   ]
 }
