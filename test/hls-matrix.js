@@ -41,6 +41,20 @@ definePackage({
   },
   extensions: [
     {
+      // 打开即可看到 8 条，不用先搜索
+      type: "list",
+      id: "browse",
+      title: "变体清单",
+      style: "poster-grid",
+      search: { id: "main" },
+      tabs: async function () {
+        return { tabs: [{ id: "all", title: "全部" }], default: "all" };
+      },
+      load: async function () {
+        return { items: ITEMS.map(toItem) };
+      },
+    },
+    {
       type: "search",
       id: "main",
       title: "搜索",
