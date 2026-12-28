@@ -14,7 +14,7 @@
  *  - token 只在内存里缓存（context 级）；ctx.storage 仅在 detail/playback 使用。
  *  - 设备号由固定种子派生 ⇒ 同一份包在同一 App 内是同一个匿名设备账号。
  */
-var VERSION = "2.5.6";
+var VERSION = "2.5.7";
 /* 包图标：SF Symbol（原来的图标 png 挂在中转 Worker 上，已随直连改造下线） */
 var ICON = "https://maxbo718.github.io/conflux-subscribe/icons/guazi.png";
 
@@ -1001,6 +1001,9 @@ async function apiGet(ctx, path, query, opts) {
     if (!vodId) return { list: [] };
     var d3 = await gzCall(ctx, "/App/Resource/Vurl/show", { vod_d_id: vodId, vurl_cloud_id: "2" }, true);
     var raw = asRows(d3), eps = [];
+    /* 站方索引有片但分集表为空（2026-12-28 实测约 2.4%，如 楚乔传粤语版 vod_d_id=164879）：
+       不是扩展故障，cloud_id 1/3 均 500、仅 2 有效且返回 listCount 0。记日志便于区分。 */
+    if (!raw.length) gzLog(ctx, "catalog-empty vod_d_id=" + vodId + " listCount=" + num(asObject(d3 && d3.data) && asObject(d3.data).listCount));
     for (var i = 0; i < raw.length; i++) {
       var e = asObject(raw[i]);
       if (!e.id) continue;
@@ -2402,6 +2405,8 @@ definePackage({
         var totalN = num(meta.n);
         if (isMovie) {
           bits.push("电影");
+        } else if (!eps.length && totalN > 0) {
+          bits.push("站方暂未提供分集（共 " + totalN + " 集）");
         } else if (totalN > eps.length) {
           bits.push("更新至 " + eps.length + " 集（共 " + totalN + " 集）");
         } else {
