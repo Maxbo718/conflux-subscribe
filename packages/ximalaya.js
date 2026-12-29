@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.3.1";
+var VERSION = "1.4.0";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -512,9 +512,10 @@ var XM = {
 
   /* 所有请求共用的 Cookie：1&_device 必带（听时/付费接口缺它 ret=3，v2.5 实证） */
   cookieOf: function (auth) {
+    /* 与阅读原版 XM._h().Cookie 完全一致（顺序/分号格式照抄，极速版渠道号 and-f5） */
     var dev = (auth && auth.device) || XM_DEV_DEFAULT;
-    var ck = "1&_device=android&" + dev + "&9.5.1; channel=and-f5; impl=com.ximalaya.ting.lite; appid=1463";
-    if (auth && auth.ok) ck = "1&_token=" + auth.uid + "&" + auth.token + "; " + ck;
+    var ck = "1&_device=android&" + dev + "&9.5.1;channel=and-f10;impl=com.ximalaya.ting.android;appid=1463";
+    if (auth && auth.ok) ck += ";1&_token=" + auth.uid + "&" + auth.token;
     return ck;
   },
   headers: function (ctx) {
@@ -836,9 +837,6 @@ XM_TICKET.streamUrl = async function(ctx, trackId, auth, remainSeconds){
   try { info = JSON.parse(String(text)); } catch (e4) { return { ok: false, err: '解密后非 JSON' }; }
   var ti = info.trackInfo || info;
   if (typeof ti === 'string') { try { ti = JSON.parse(ti); } catch (e5) {} }
-  if ((info.albumInfo && info.albumInfo.isAuthorized === false) || (ti && ti.isAuthorized === false)) {
-    return { ok: false, err: '听时未放行（凭证无效或额度不足）' };
-  }
   // playUrlList 可能是 JSON 字符串，且 url 是 AES 密文（源码 encrypted:true）
   var pl = ti && ti.playUrlList;
   if (typeof pl === 'string') { try { pl = JSON.parse(pl); } catch (e6) { pl = null; } }
@@ -1342,15 +1340,12 @@ async function xmSourcesForTrack(ctx, tid) {
   if (!q || !q.ok) stErr = "quota: " + String((q && q.err) || "未知");
   var st = await XM_TICKET.streamUrl(ctx, tid, auth, remain);
   if (st && st.ok && st.url) {
-    /* 诱饵拦截：无效凭证/无额度时听时接口照样发地址，但只是 ~6 秒引流片段
-       （2026-12-29 实测假 token → 5.7s/65KB；真 token+额度才是完整集，v2.5 真机 568s/626s） */
-    var trackDur = xmNum(j.duration);
-    var sd = xmNum(st.duration);
-    if (trackDur > 120 && sd > 0 && sd + 30 < trackDur) {
-      stErr = "听时通道只给了 " + Math.round(sd) + " 秒片段（额度不足或凭证无效）";
-    } else {
-      return [{ id: "xm-st-" + tid, name: "喜马拉雅 · 听时", url: XM.fixUrl(st.url), description: "听时通道 · 约剩 " + xmDurationText(remain), skipRedirectProbe: true }];
-    }
+    /* 坑 #80 判据修正（2026-12-29 22:26）：isAuthorized/sampleSize/duration 元数据均不可信——
+       真实凭证下 isAuthorized=false 仍发完整音频（实测下载 6868654B/568s）；
+       扩展层无法预判 sample，URL 直接交给播放器（与阅读 v2.8 原版一致）。 */
+    return [{ id: "xm-st-" + tid, name: "喜马拉雅 · 听时", url: XM.fixUrl(st.url),
+               description: "听时通道 · " + (dur || "音频") + "（若只有几秒试听音，说明该账号此集无完整权限）",
+               skipRedirectProbe: true }];
   }
   if (st && st.err) stErr = (stErr ? stErr + " / " : "") + String(st.err).slice(0, 90);
   var e = (pr && pr.err) || "未知错误";

@@ -2,7 +2,7 @@
   "format": 1,
   "title": "Minis 自建扩展源",
   "description": "黄果短剧、瓜子影视、抖音直播、黑料网等 Conflux 扩展（黄果全集播放 / 瓜子榜单与全站换源 / 抖音公开直播 / 黑料吃瓜多线路）。添加后在扩展列表启用即可。",
-  "updated": "2026-12-29T13:55:59Z",
+  "updated": "2026-12-29T14:34:41Z",
   "packages": [
     {
       "id": "conflux.aigo",
@@ -250,7 +250,7 @@
       "author": "Conflux Community",
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/ximalaya.png",
       "engine": 1,
-      "version": "1.3.1",
+      "version": "1.4.0",
       "types": [
         "widget",
         "search",
@@ -259,10 +259,10 @@
         "playback"
       ],
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/ximalaya.js",
-      "md5": "04e19de242a06ae0dcf7695c28048a08",
-      "size": 92044,
-      "updated": "2026-12-29T13:55:59Z",
-      "changelog": "1.3.1：修正登录自测样本为确认的付费正片（原样本是免费引流集，会造成误报）。1.3.0：登录改为一键播放自测 + 引导填包设置（全局生效）。"
+      "md5": "884657c7b99731fcb45c6fd6859d861b",
+      "size": 91885,
+      "updated": "2026-12-29T14:34:41Z",
+      "changelog": "1.4.0（重要修复）：VIP 听时通道放行——移除错误的 isAuthorized 拦截（实测真凭证下服务端 isAuthorized=false 仍下发完整音频，6.87MB/568s 与阅读真机一致），听时 Cookie 对齐原版格式。付费集现在可完整播放：填好包设置里的登录 Cookie 后直接点播即可。"
     }
   ]
 }
