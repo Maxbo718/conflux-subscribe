@@ -2,7 +2,7 @@
   "format": 1,
   "title": "Minis 自建扩展源",
   "description": "黄果短剧、瓜子影视、抖音直播、黑料网等 Conflux 扩展（黄果全集播放 / 瓜子榜单与全站换源 / 抖音公开直播 / 黑料吃瓜多线路）。添加后在扩展列表启用即可。",
-  "updated": "2026-12-29T12:22:02Z",
+  "updated": "2026-12-29T12:28:41Z",
   "packages": [
     {
       "id": "conflux.aigo",
@@ -250,7 +250,7 @@
       "author": "Conflux Community",
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/ximalaya.png",
       "engine": 1,
-      "version": "1.0.3",
+      "version": "1.1.0",
       "types": [
         "widget",
         "search",
@@ -259,10 +259,10 @@
         "playback"
       ],
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/ximalaya.js",
-      "md5": "24bf19ac6cd3bb7485ecaf9aef4cd483",
-      "size": 81627,
-      "updated": "2026-12-29T12:22:02Z",
-      "changelog": "1.0.3：诊断版——记录扩展层解析 302 时的真实响应（status/headers/Location），用于定位 ATS 拦截。1.0.2：302 落地 http 触 ATS，自解析 Location + https 直链 + skipRedirectProbe。"
+      "md5": "91a669120a095b103abb2156c9586cfd",
+      "size": 87618,
+      "updated": "2026-12-29T12:28:41Z",
+      "changelog": "1.1.0：新增「喜马拉雅登录」小组件——首页直接显示登录状态（匿名/已失效/已登录），点进去有分步复制 Cookie 指引、格式说明和常见问题。登录后付费集走「已购 → 听时额度」两条通道（听时直链不经 302，可绕过 ATS）。1.0.3：诊断日志。1.0.2：ATS 修法（真机无效，已被 1.1.0 登录链路取代）。"
     }
   ]
 }

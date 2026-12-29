@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.0.3";
+var VERSION = "1.1.0";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -1183,6 +1183,58 @@ async function xmTrackIdAt(ctx, albumId, n) {
   return t && t.trackId ? String(t.trackId) : "";
 }
 
+/* ---------- 登录助手：状态检查 + 指引页（Conflux 无网页登录，只能粘贴 Cookie） ---------- */
+async function xmCheckLogin(ctx) {
+  var auth = XM.auth(ctx);
+  if (!auth.ok) return { ok: false, state: "anonymous", text: "未登录：只能听免费专辑和限免集" };
+  var j = null, status = 0;
+  try {
+    var res = await ctx.http.get("https://mobile.ximalaya.com/mobile-user/v1/user/info?device=android",
+                                 { headers: XM.headers(ctx), timeoutMs: 10000 });
+    status = res && res.status;
+    if (res && res.status === 200) {
+      try { j = typeof res.data === "string" ? JSON.parse(res.data) : res.data; } catch (e) { j = null; }
+    }
+  } catch (e) { j = null; }
+  if (j && Number(j.ret) === 0 && j.data) {
+    var nick = xmStr(j.data.nickname || j.data.nickName || (j.data.user && j.data.user.nickname));
+    var vip = j.data.isVip === true || j.data.vip === true || (j.data.user && j.data.user.isVip === true);
+    return { ok: true, state: "ok", uid: auth.uid, nick: nick, vip: vip,
+             text: "已登录：" + (nick || ("uid " + auth.uid)) + (vip ? " · 会员" : "") };
+  }
+  var why = (status === 401 || status === 403) ? "服务端拒绝（HTTP " + status + "）" : ("接口返回 ret=" + (j ? j.ret : "?"));
+  return { ok: false, state: "invalid", uid: auth.uid,
+           text: "Cookie 已失效或格式不对：" + why + "。请重新登录网页版后复制" };
+}
+
+async function xmLoadLogin(ctx) {
+  var st = await xmCheckLogin(ctx);
+  var items = [];
+  items.push({
+    ref: { source: "custom", id: "xm:login:status" }, title: st.text,
+    subtitle: st.ok ? "付费集将走「已购 → 听时额度」两条通道" : "登录后可听已购内容和官方赠送的听时额度",
+    overview: st.ok
+      ? "当前凭证可用。播放付费集时会依次尝试：① 已购内容（官方购买记录）② 听时额度（登录账号每天可获得的免费收听时长）。两者都不可用时说明该专辑未购买且额度已用完，可在官方 App 购买或等待额度刷新。"
+      : "登录步骤：\n1. 用 Safari 打开 https://www.ximalaya.com 并登录（支持手机号密码/短信）\n2. 登录后复制本扩展设置里需要的 Cookie（见下方「怎么复制 Cookie」）\n3. 回到 Conflux → 本扩展设置 → 「登录 Cookie」粘贴 → 保存\n4. 回到此页下拉刷新确认状态变为「已登录」",
+    badges: st.ok ? [{ title: "已登录", color: "#34C759" }] : [{ title: "未登录", color: "#FF9500" }]
+  });
+  items.push({
+    ref: { source: "custom", id: "xm:login:howto" }, title: "怎么复制 Cookie（iPhone）",
+    subtitle: "两种方法，任选其一",
+    overview: "方法一（最简单，需已安装「阅读」App）：\n· 阅读 → 我的 → 书源 → 喜马拉雅听书 → 登录 → 用密码或短信登录\n· 登录成功后，阅读会把 Cookie 存在它的 Cookie 罐里；在喜马拉雅书源的「检查状态」里能看到 token\n· 把整段 Cookie 复制出来（含 1&_token= 的那一整串）\n\n方法二（纯 Safari，无需其他 App）：\n· Safari 打开 https://www.ximalaya.com 登录\n· 地址栏输入 javascript: 开头的书签脚本不可用（iOS Safari 限制），所以改用「分享 → 请求桌面网站」后仍无法直接看 Cookie\n· 实际可行：电脑浏览器登录后 F12 → Application → Cookies → 复制 1&_token 的值；或在 iPhone 安装「Stream」等抓包工具看请求头\n\n格式说明：粘贴时可以是任意一种——\n· 完整 Cookie 串：1&_token=123456789&abcdef...; 1&_device=android&xxxx&9.5.1\n· 或只填 token 值：123456789&abcdef...\n· 粘贴后会自动识别 uid 和 token，不用手动拆分"
+  });
+  items.push({
+    ref: { source: "custom", id: "xm:login:faq" }, title: "常见问题",
+    subtitle: "登录后仍然听不了的几种情况",
+    overview: "· 提示「立即购买畅听」：该专辑账号未购买，且听时额度已用完（官方每天赠送的免费时长有限）\n· 提示「登录已失效」：Cookie 过期，重新登录网页版再复制一次\n· 提示「听时未放行」：凭证有效但本集不在听时范围内（部分专辑不参与听时活动）\n· 能登录但播放卡住：这是播放器层面问题，与登录无关，请把诊断日志发给开发者\n\n说明：本扩展不提供任何破解，付费内容仍需官方账号已购或官方赠送的听时额度。"
+  });
+  return {
+    ref: { source: "custom", id: "xm:login" }, title: "喜马拉雅登录", kind: "movie",
+    overview: "Conflux 没有网页登录，需从浏览器或阅读 App 复制登录 Cookie 粘贴到扩展设置。此页用于检查当前登录状态。",
+    episodes: [], related: items
+  };
+}
+
 /* 302 网关地址解析成最终 CDN 直链。Conflux 宿主会自动跟随重定向，落地的 http:// 会被 iOS ATS 拦截
    （真机日志：The resource could not be loaded because the App Transport Security policy…），
    所以不依赖宿主跟随，改为读 Location 头并把 http 落地升级为 https（CDN 两种协议都支持，实测 206 audio/x-m4a）。 */
@@ -1266,6 +1318,7 @@ async function xmSourcesForTrack(ctx, tid) {
 async function xmLoadDetail(ctx, input) {
   var ref = (input && input.ref) || {};
   var id = xmStr(ref.id);
+  if (id === "xm:login") return await xmLoadLogin(ctx);
   var albumId = "";
   var m = /^al:(\d+)$/.exec(id);
   if (m) albumId = m[1];
@@ -1380,10 +1433,31 @@ var XM_PLACEHOLDER = {
     { ref: { source: "custom", id: "al:55045267", mediaType: "tv" }, title: "夜的命名术丨年度都市异能霸榜神作丨紫襟领衔有声剧", subtitle: "有声的紫襟 · 1864 集 · 完结", images: { poster: "https://imagev2.xmcdn.com/storages/3536-audiofreehighqps/49/A6/GMCoOSIFdgmSAAHeCwD7aO2S.jpg", backdrop: "https://imagev2.xmcdn.com/storages/3536-audiofreehighqps/49/A6/GMCoOSIFdgmSAAHeCwD7aO2S.jpg" } },
   ]
 };
+var XM_LOGIN_PLACEHOLDER = { items: [ { ref: { source: "custom", id: "xm:login" }, title: "喜马拉雅登录", subtitle: "检查登录状态；付费集需要登录 Cookie", overview: "点此查看登录步骤" } ] };
 
 
 var XM_EXTENSIONS = [
   /* ---------- 小组件（21 个）---------- */
+    {
+      type: "widget",
+      id: "login",
+      title: "喜马拉雅登录",
+      description: "检查登录状态；未登录时点进去看复制 Cookie 的步骤",
+      template: "backdrop-rail",
+      families: ["extraLarge"],
+      placeholderData: XM_LOGIN_PLACEHOLDER,
+      cache: { ttlSeconds: 0 },
+      load: async function (ctx) {
+        var st = await xmCheckLogin(ctx);
+        return { items: [{
+          ref: { source: "custom", id: "xm:login" },
+          title: st.ok ? "已登录 · " + (st.nick || ("uid " + st.uid)) : "未登录 · 点此查看登录步骤",
+          subtitle: st.text,
+          overview: st.ok ? "付费集将走「已购 → 听时额度」两条通道" : "Conflux 没有网页登录，需要从浏览器复制 Cookie 粘贴到扩展设置",
+          badges: [{ title: st.ok ? "已登录" : "未登录", color: st.ok ? "#34C759" : "#FF9500" }]
+        }] };
+      }
+    },
     {
       type: "widget",
       id: "hot-audio",
