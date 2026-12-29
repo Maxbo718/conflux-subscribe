@@ -2,7 +2,7 @@
   "format": 1,
   "title": "Minis 自建扩展源",
   "description": "黄果短剧、瓜子影视、抖音直播、黑料网等 Conflux 扩展（黄果全集播放 / 瓜子榜单与全站换源 / 抖音公开直播 / 黑料吃瓜多线路）。添加后在扩展列表启用即可。",
-  "updated": "2026-12-29T12:47:07Z",
+  "updated": "2026-12-29T13:25:47Z",
   "packages": [
     {
       "id": "conflux.aigo",
@@ -250,7 +250,7 @@
       "author": "Conflux Community",
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/ximalaya.png",
       "engine": 1,
-      "version": "1.1.2",
+      "version": "1.2.0",
       "types": [
         "widget",
         "search",
@@ -259,10 +259,10 @@
         "playback"
       ],
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/ximalaya.js",
-      "md5": "5354ae8ad715528a7252927db7e06c7f",
-      "size": 87214,
-      "updated": "2026-12-29T12:47:07Z",
-      "changelog": "1.1.2：登录小组件副标题改为一行操作指令（长按卡片→扩展设置→登录 Cookie→粘贴）；详情页 description 显示状态。1.1.1：指引写入 overview。1.1.0：登录助手。"
+      "md5": "68a0f3e47070ecc0ea28d11cd9de3f93",
+      "size": 89350,
+      "updated": "2026-12-29T13:25:47Z",
+      "changelog": "1.2.0：登录 Cookie 支持直接在小组件里填——长按任意喜马拉雅小组件 → 「编辑」→ 填「登录 Cookie（喜马拉雅）」即可（该卡片及其打开的详情/播放自动生效）；包设置里的 Cookie 仍作全局默认。1.1.2 及更早：登录状态卡片。"
     }
   ]
 }

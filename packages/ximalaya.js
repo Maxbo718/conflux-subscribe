@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.1.2";
+var VERSION = "1.2.0";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -1215,10 +1215,11 @@ async function xmLoadLogin(ctx) {
   var who = st.ok ? ("已登录 · " + (st.nick || ("uid " + st.uid)) + (st.vip ? " · 会员" : ""))
            : (st.state === "anonymous" ? "未登录" : "Cookie 已失效");
   var steps = [
-    ["① 怎么登录", "Conflux 没有网页登录，需要把浏览器里的登录 Cookie 粘贴到本扩展的设置里。"],
-    ["② 方法一 · 借「阅读」App", "打开「阅读」→ 我的 → 书源 → 喜马拉雅听书 → 登录（手机号密码或短信）。登录成功后在书源的「检查状态」里能看到 token，把含 1&_token= 的整段 Cookie 复制出来。"],
-    ["③ 方法二 · 电脑浏览器", "电脑浏览器打开 www.ximalaya.com 并登录，按 F12 → Application → Cookies → https://www.ximalaya.com，找到名为 1&_token 的那一行，复制它的值（形如 123456789&abcdef...）。"],
-    ["④ 粘贴到哪里", "Conflux 首页长按「喜马拉雅听书」小组件 → 扩展设置 → 「登录 Cookie」→ 粘贴 → 保存。完整 Cookie 串、只填 token 值或 JSON 都能识别，会自动拆出 uid 和 token。"],
+    ["① 在哪里填 Cookie（两种方式）",
+     "方式 A（推荐）：首页长按任意一个「喜马拉雅」小组件 → 菜单第一项「编辑」→ 卡片翻到背面 → 填「登录 Cookie（喜马拉雅）」→ 完成。只在这张卡片及其打开的详情/播放里生效。\n方式 B（全局）：底部「扩展」→ 右上角箱子图标进 Installed → 点「喜马拉雅听书」进包详情 → 顶部「Settings」区域 → 填「登录 Cookie」。"],
+    ["② Cookie 怎么来（借「阅读」App）", "打开「阅读」→ 我的 → 书源 → 喜马拉雅听书 → 登录（手机号密码或短信）。登录成功后在书源的「检查状态」里能看到 token，把含 1&_token= 的整段 Cookie 复制出来。"],
+    ["③ Cookie 怎么来（电脑浏览器）", "电脑浏览器打开 www.ximalaya.com 并登录，按 F12 → Application → Cookies → https://www.ximalaya.com，找到名为 1&_token 的那一行，复制它的值（形如 123456789&abcdef...）。"],
+    ["④ 格式与优先级", "完整 Cookie 串、只填 token 值或 JSON 都能识别，会自动拆出 uid 和 token。卡片里填的优先于包设置里的。填完后回首页下拉刷新，登录卡片标题变成「已登录 · 昵称」即成功。"],
     ["⑤ 登录后能听什么", "付费集会依次尝试：① 已购内容 ② 听时额度（登录账号可获得的官方免费收听时长）。两者都没有时提示「立即购买畅听」——那是账号未购买且额度用完，本扩展不提供破解。"],
     ["⑥ 常见问题", "显示「Cookie 已失效」：过期了，重新登录网页版再复制。显示「听时未放行」：凭证有效但本集不在听时范围。登录正常但播放卡住：播放器层面问题，请导出诊断日志。"]
   ];
@@ -1435,28 +1436,54 @@ var XM_PLACEHOLDER = {
 var XM_LOGIN_PLACEHOLDER = { items: [ { ref: { source: "custom", id: "xm:login" }, title: "喜马拉雅登录", subtitle: "检查登录状态；付费集需要登录 Cookie", overview: "点此查看登录步骤" } ] };
 
 
+/* 登录凭证参数（官方推荐：账号放 widget 实例 params，detail/playback 经 input.params 接收；
+   包级 ctx.settings.xmToken 仍保留作全局默认。两者优先级：实例 params > 包 settings） */
+var XM_TOKEN_PARAM = {
+  name: "xmToken",
+  title: "登录 Cookie（喜马拉雅）",
+  type: "text",
+  default: "",
+  description: "粘贴完整 Cookie 或仅 token 值（形如 123456&abcdef...）。留空则用包设置里的 Cookie；都为空则匿名"
+};
+
+function xmCtxWithToken(ctx, input) {
+  var p = (input && input.params) || {};
+  var v = typeof p.xmToken === "string" ? p.xmToken.replace(/^\s+|\s+$/g, "") : "";
+  if (!v) return ctx;
+  var s = {};
+  var src = ctx.settings || {};
+  for (var k in src) s[k] = src[k];
+  s.xmToken = v;
+  var c = {};
+  for (var m in ctx) c[m] = ctx[m];
+  c.settings = s;
+  return c;
+}
+
 var XM_EXTENSIONS = [
   /* ---------- 小组件（21 个）---------- */
     {
       type: "widget",
       id: "login",
+      params: [XM_TOKEN_PARAM],
       title: "喜马拉雅登录",
       description: "检查登录状态；未登录时点进去看复制 Cookie 的步骤",
       template: "backdrop-rail",
       families: ["extraLarge"],
       placeholderData: XM_LOGIN_PLACEHOLDER,
       cache: { ttlSeconds: 0 },
-      load: async function (ctx) {
+      load: async function (ctx, input) {
+        ctx = xmCtxWithToken(ctx, input);
         var st = await xmCheckLogin(ctx);
         var who = st.ok ? ("已登录 · " + (st.nick || ("uid " + st.uid)) + (st.vip ? " · 会员" : "")) : null;
         var sub = st.ok
-          ? "凭证可用 · 付费集走「已购 → 听时额度」· 点此查看说明"
+          ? "凭证可用 · 付费集走「已购 → 听时额度」"
           : (st.state === "anonymous"
-              ? "未登录 → 长按此卡片 → 扩展设置 → 「登录 Cookie」粘贴后保存（取法见详情页）"
-              : st.text + " · 请重新复制 Cookie");
+              ? "未登录 · 长按本卡片 → 选「编辑」→ 填「登录 Cookie」"
+              : st.text + " · 请重新填 Cookie");
         return { items: [{
           ref: { source: "custom", id: "xm:login" },
-          title: st.ok ? "喜马拉雅登录 · " + who : "喜马拉雅登录 · 未登录",
+          title: st.ok ? "喜马拉雅登录 · " + who : (st.state === "anonymous" ? "喜马拉雅登录 · 未登录" : "喜马拉雅登录 · Cookie 已失效"),
           subtitle: sub,
           overview: st.text,
           badges: [{ title: st.ok ? "已登录" : (st.state === "anonymous" ? "未登录" : "已失效"), color: st.ok ? "#34C759" : "#FF9500" }]
@@ -1470,6 +1497,7 @@ var XM_EXTENSIONS = [
       description: "喜马拉雅有声书分类播放量榜 · 前 30",
       template: "backdrop-rail",
       families: ["extraLarge"],
+      params: [XM_TOKEN_PARAM],
       headerIntent: "list",
       header: "list",
       ref: { source: "custom", id: "xm:list:r:3" },
@@ -1484,6 +1512,7 @@ var XM_EXTENSIONS = [
       description: "相声评书分类播放量榜 · 前 30",
       template: "poster-pager",
       families: ["extraLarge"],
+      params: [XM_TOKEN_PARAM],
       headerIntent: "list",
       header: "list",
       ref: { source: "custom", id: "xm:list:r:12" },
@@ -1498,6 +1527,7 @@ var XM_EXTENSIONS = [
       description: "儿童分类播放量榜 · 前 30",
       template: "poster-ranked",
       families: ["small", "medium", "large"],
+      params: [XM_TOKEN_PARAM],
       headerIntent: "list",
       header: "list",
       ref: { source: "custom", id: "xm:list:r:6" },
@@ -1512,6 +1542,7 @@ var XM_EXTENSIONS = [
       description: "历史分类播放量榜 · 前 30",
       template: "poster-ranked",
       families: ["small", "medium", "large"],
+      params: [XM_TOKEN_PARAM],
       headerIntent: "list",
       header: "list",
       ref: { source: "custom", id: "xm:list:r:9" },
@@ -1526,6 +1557,7 @@ var XM_EXTENSIONS = [
       description: "个人成长分类播放量榜 · 前 30",
       template: "poster-ranked",
       families: ["small", "medium", "large"],
+      params: [XM_TOKEN_PARAM],
       headerIntent: "list",
       header: "list",
       ref: { source: "custom", id: "xm:list:r:13" },
@@ -1540,6 +1572,7 @@ var XM_EXTENSIONS = [
       description: "商业财经分类播放量榜 · 前 30",
       template: "poster-ranked",
       families: ["small", "medium", "large"],
+      params: [XM_TOKEN_PARAM],
       headerIntent: "list",
       header: "list",
       ref: { source: "custom", id: "xm:list:r:8" },
@@ -1554,6 +1587,7 @@ var XM_EXTENSIONS = [
       description: "广播剧分类播放量榜 · 前 30",
       template: "poster-ranked",
       families: ["small", "medium", "large"],
+      params: [XM_TOKEN_PARAM],
       headerIntent: "list",
       header: "list",
       ref: { source: "custom", id: "xm:list:r:15" },
@@ -1568,6 +1602,7 @@ var XM_EXTENSIONS = [
       description: "音乐分类播放量榜 · 前 30",
       template: "poster-ranked",
       families: ["small", "medium", "large"],
+      params: [XM_TOKEN_PARAM],
       headerIntent: "list",
       header: "list",
       ref: { source: "custom", id: "xm:list:r:2" },
@@ -1582,6 +1617,7 @@ var XM_EXTENSIONS = [
       description: "娱乐分类播放量榜 · 前 30",
       template: "poster-ranked",
       families: ["small", "medium", "large"],
+      params: [XM_TOKEN_PARAM],
       headerIntent: "list",
       header: "list",
       ref: { source: "custom", id: "xm:list:r:4" },
@@ -1596,6 +1632,7 @@ var XM_EXTENSIONS = [
       description: "外语分类播放量榜 · 前 30",
       template: "poster-ranked",
       families: ["small", "medium", "large"],
+      params: [XM_TOKEN_PARAM],
       headerIntent: "list",
       header: "list",
       ref: { source: "custom", id: "xm:list:r:5" },
@@ -1610,6 +1647,7 @@ var XM_EXTENSIONS = [
       description: "有声书分类综合排序 · 真实分页",
       template: "poster-grid",
       families: ["small", "medium", "large"],
+      params: [XM_TOKEN_PARAM],
       headerIntent: "list",
       header: "list",
       ref: { source: "custom", id: "xm:list:c:3" },
@@ -1624,6 +1662,7 @@ var XM_EXTENSIONS = [
       description: "相声评书分类综合排序 · 真实分页",
       template: "poster-grid",
       families: ["small", "medium", "large"],
+      params: [XM_TOKEN_PARAM],
       headerIntent: "list",
       header: "list",
       ref: { source: "custom", id: "xm:list:c:12" },
@@ -1638,6 +1677,7 @@ var XM_EXTENSIONS = [
       description: "儿童分类综合排序 · 真实分页",
       template: "poster-grid",
       families: ["small", "medium", "large"],
+      params: [XM_TOKEN_PARAM],
       headerIntent: "list",
       header: "list",
       ref: { source: "custom", id: "xm:list:c:6" },
@@ -1652,6 +1692,7 @@ var XM_EXTENSIONS = [
       description: "历史分类综合排序 · 真实分页",
       template: "poster-grid",
       families: ["small", "medium", "large"],
+      params: [XM_TOKEN_PARAM],
       headerIntent: "list",
       header: "list",
       ref: { source: "custom", id: "xm:list:c:9" },
@@ -1666,6 +1707,7 @@ var XM_EXTENSIONS = [
       description: "个人成长分类综合排序 · 真实分页",
       template: "poster-grid",
       families: ["small", "medium", "large"],
+      params: [XM_TOKEN_PARAM],
       headerIntent: "list",
       header: "list",
       ref: { source: "custom", id: "xm:list:c:13" },
@@ -1680,6 +1722,7 @@ var XM_EXTENSIONS = [
       description: "商业财经分类综合排序 · 真实分页",
       template: "poster-grid",
       families: ["small", "medium", "large"],
+      params: [XM_TOKEN_PARAM],
       headerIntent: "list",
       header: "list",
       ref: { source: "custom", id: "xm:list:c:8" },
@@ -1694,6 +1737,7 @@ var XM_EXTENSIONS = [
       description: "广播剧分类综合排序 · 真实分页",
       template: "poster-grid",
       families: ["small", "medium", "large"],
+      params: [XM_TOKEN_PARAM],
       headerIntent: "list",
       header: "list",
       ref: { source: "custom", id: "xm:list:c:15" },
@@ -1708,6 +1752,7 @@ var XM_EXTENSIONS = [
       description: "音乐分类综合排序 · 真实分页",
       template: "poster-grid",
       families: ["small", "medium", "large"],
+      params: [XM_TOKEN_PARAM],
       headerIntent: "list",
       header: "list",
       ref: { source: "custom", id: "xm:list:c:2" },
@@ -1722,6 +1767,7 @@ var XM_EXTENSIONS = [
       description: "娱乐分类综合排序 · 真实分页",
       template: "poster-grid",
       families: ["small", "medium", "large"],
+      params: [XM_TOKEN_PARAM],
       headerIntent: "list",
       header: "list",
       ref: { source: "custom", id: "xm:list:c:4" },
@@ -1736,6 +1782,7 @@ var XM_EXTENSIONS = [
       description: "外语分类综合排序 · 真实分页",
       template: "poster-grid",
       families: ["small", "medium", "large"],
+      params: [XM_TOKEN_PARAM],
       headerIntent: "list",
       header: "list",
       ref: { source: "custom", id: "xm:list:c:5" },
@@ -1746,6 +1793,7 @@ var XM_EXTENSIONS = [
     {
       type: "widget",
       id: "search",
+      params: [XM_TOKEN_PARAM],
       title: "喜马拉雅搜索",
       description: "在参数里填关键词，把搜索结果放上首页",
       template: "poster-grid",
@@ -1769,7 +1817,9 @@ var XM_EXTENSIONS = [
     id: "main",
     title: "喜马拉雅听书",
     cache: { ttlSeconds: 300 },
+    params: [XM_TOKEN_PARAM],
     search: async function (ctx, input) {
+      ctx = xmCtxWithToken(ctx, input);
       var query = xmStr(input && input.query);
       if (!query) return { items: [] };
       return await xmDoSearch(ctx, query, xmPage(input && input.page));
@@ -1811,7 +1861,7 @@ var XM_EXTENSIONS = [
     title: "喜马拉雅专辑详情",
     accepts: { sources: ["custom"] },
     cache: { ttlSeconds: 300 },
-    load: async function (ctx, input) { return await xmLoadDetail(ctx, input); }
+    load: async function (ctx, input) { return await xmLoadDetail(xmCtxWithToken(ctx, input), input); }
   },
 
   /* 取流：免费集直链；登录后付费集依次试 已购 → 听时 */
@@ -1821,7 +1871,7 @@ var XM_EXTENSIONS = [
     title: "喜马拉雅取流",
     accepts: { sources: ["custom"] },
     cache: { ttlSeconds: 0 },
-    sources: async function (ctx, input) { return await xmLoadPlayback(ctx, input); }
+    sources: async function (ctx, input) { return await xmLoadPlayback(xmCtxWithToken(ctx, input), input); }
   }
 ];
 
