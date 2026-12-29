@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.1.1";
+var VERSION = "1.1.2";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -1209,42 +1209,27 @@ async function xmCheckLogin(ctx) {
 
 async function xmLoadLogin(ctx) {
   var st = await xmCheckLogin(ctx);
-  /* Conflux 的 detail 是影视模型：related 是「关联推荐」且页面会自动调 playback.sources。
-     指引必须写进 detail 自身的 overview，不能做成子条目。 */
-  var status = st.ok
-    ? "✅ 已登录：" + (st.nick || ("uid " + st.uid)) + (st.vip ? "（会员）" : "")
-    : (st.state === "anonymous" ? "⬜ 未登录：只能听免费专辑和限免集" : "❌ " + st.text);
-  var howto = [
-    "【怎么登录】",
-    "Conflux 没有网页登录，需要把浏览器里的登录 Cookie 粘贴到本扩展的设置里。",
-    "",
-    "方法一 · 借「阅读」App（最简单）",
-    "1. 打开「阅读」→ 我的 → 书源 → 喜马拉雅听书 → 登录（手机号密码或短信）",
-    "2. 登录成功后，在书源的「检查状态」里能看到 token",
-    "3. 把含 1&_token= 的整段 Cookie 复制出来",
-    "",
-    "方法二 · 电脑浏览器",
-    "1. 电脑浏览器打开 www.ximalaya.com 并登录",
-    "2. 按 F12 → Application（应用）→ Cookies → https://www.ximalaya.com",
-    "3. 找到名为 1&_token 的那一行，复制它的值（形如 123456789&abcdef...）",
-    "",
-    "【粘贴位置】",
-    "Conflux 首页长按「喜马拉雅听书」小组件 → 扩展设置 → 「登录 Cookie」→ 粘贴 → 保存。",
-    "完整 Cookie 串、只填 token 值、或 JSON 都能识别，会自动拆出 uid 和 token。",
-    "保存后回到首页「喜马拉雅登录」小组件，下拉刷新即可看到状态。",
-    "",
-    "【登录后能听什么】",
-    "付费集会依次尝试：① 已购内容 ② 听时额度（登录账号可获得的官方免费收听时长）。",
-    "两者都没有时提示「立即购买畅听」——那是账号未购买且额度用完，本扩展不提供破解。",
-    "",
-    "【常见问题】",
-    "· 显示「Cookie 已失效」：过期了，重新登录网页版再复制一次",
-    "· 显示「听时未放行」：凭证有效但本集不在听时范围",
-    "· 登录正常但播放卡住：播放器层面问题，请导出诊断日志",
-  ].join("\n");
+  /* Conflux 的 detail 是影视模型：overview 在真机详情页不渲染（1.1.1 真机实证），related 被当关联推荐。
+     可见的承载位只有 title/subtitle/description 与 episodes 标题区。把指引拆成「步骤集」放进 episodes，
+     每集标题是一步说明，正文用 episode.overview；同时把状态写进 title/description。 */
+  var who = st.ok ? ("已登录 · " + (st.nick || ("uid " + st.uid)) + (st.vip ? " · 会员" : ""))
+           : (st.state === "anonymous" ? "未登录" : "Cookie 已失效");
+  var steps = [
+    ["① 怎么登录", "Conflux 没有网页登录，需要把浏览器里的登录 Cookie 粘贴到本扩展的设置里。"],
+    ["② 方法一 · 借「阅读」App", "打开「阅读」→ 我的 → 书源 → 喜马拉雅听书 → 登录（手机号密码或短信）。登录成功后在书源的「检查状态」里能看到 token，把含 1&_token= 的整段 Cookie 复制出来。"],
+    ["③ 方法二 · 电脑浏览器", "电脑浏览器打开 www.ximalaya.com 并登录，按 F12 → Application → Cookies → https://www.ximalaya.com，找到名为 1&_token 的那一行，复制它的值（形如 123456789&abcdef...）。"],
+    ["④ 粘贴到哪里", "Conflux 首页长按「喜马拉雅听书」小组件 → 扩展设置 → 「登录 Cookie」→ 粘贴 → 保存。完整 Cookie 串、只填 token 值或 JSON 都能识别，会自动拆出 uid 和 token。"],
+    ["⑤ 登录后能听什么", "付费集会依次尝试：① 已购内容 ② 听时额度（登录账号可获得的官方免费收听时长）。两者都没有时提示「立即购买畅听」——那是账号未购买且额度用完，本扩展不提供破解。"],
+    ["⑥ 常见问题", "显示「Cookie 已失效」：过期了，重新登录网页版再复制。显示「听时未放行」：凭证有效但本集不在听时范围。登录正常但播放卡住：播放器层面问题，请导出诊断日志。"]
+  ];
+  var eps = steps.map(function (s, i) {
+    return { season: 1, episode: i + 1, title: s[0], overview: s[1] };
+  });
   return {
-    ref: { source: "custom", id: "xm:login" }, title: "喜马拉雅登录", kind: "movie",
-    overview: status + "\n\n" + howto,
+    ref: { source: "custom", id: "xm:login" }, title: "喜马拉雅登录 · " + who, kind: "movie",
+    subtitle: st.ok ? "凭证可用，付费集将走「已购 → 听时额度」" : "登录后可听已购内容和官方赠送的听时额度",
+    description: st.text,
+    overview: [st.text, ""].concat(steps.map(function (s) { return s[0] + "：" + s[1]; })).join("\n"),
     episodes: [], related: []
   };
 }
@@ -1463,12 +1448,18 @@ var XM_EXTENSIONS = [
       cache: { ttlSeconds: 0 },
       load: async function (ctx) {
         var st = await xmCheckLogin(ctx);
+        var who = st.ok ? ("已登录 · " + (st.nick || ("uid " + st.uid)) + (st.vip ? " · 会员" : "")) : null;
+        var sub = st.ok
+          ? "凭证可用 · 付费集走「已购 → 听时额度」· 点此查看说明"
+          : (st.state === "anonymous"
+              ? "未登录 → 长按此卡片 → 扩展设置 → 「登录 Cookie」粘贴后保存（取法见详情页）"
+              : st.text + " · 请重新复制 Cookie");
         return { items: [{
           ref: { source: "custom", id: "xm:login" },
-          title: st.ok ? "已登录 · " + (st.nick || ("uid " + st.uid)) : "未登录 · 点此查看登录步骤",
-          subtitle: st.text,
-          overview: st.ok ? "付费集将走「已购 → 听时额度」两条通道" : "Conflux 没有网页登录，需要从浏览器复制 Cookie 粘贴到扩展设置",
-          badges: [{ title: st.ok ? "已登录" : "未登录", color: st.ok ? "#34C759" : "#FF9500" }]
+          title: st.ok ? "喜马拉雅登录 · " + who : "喜马拉雅登录 · 未登录",
+          subtitle: sub,
+          overview: st.text,
+          badges: [{ title: st.ok ? "已登录" : (st.state === "anonymous" ? "未登录" : "已失效"), color: st.ok ? "#34C759" : "#FF9500" }]
         }] };
       }
     },
