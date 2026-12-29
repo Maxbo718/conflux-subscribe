@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.4.0";
+var VERSION = "1.4.1";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -1316,7 +1316,22 @@ async function xmSourcesForTrack(ctx, tid) {
   var u = XM.audioUrl(j);
   var dur = xmDurationText(j.duration);
   if (u) {
-    if (u.indexOf("/mobile/redirect/free/play/") >= 0) u = await xmResolveRedirect(ctx, u);
+    if (u.indexOf("/mobile/redirect/") >= 0) {
+      /* 免费集 redirect 网关 302 落 http 触 ATS（坑 #82：扩展层拿不到 Location）。
+         2026-12-29 22:40 实测：免费集走 pay 通道直接放行 https 直链（6.48MB 完整文件，
+         https 变体 206 audio/x-m4a）——有凭证时优先换直链，失败再回退网关。 */
+      var authF = XM.auth(ctx);
+      if (authF.ok) {
+        try {
+          var prF = await XM_AUTH.payUrl(ctx, tid, authF);
+          if (prF && prF.url) {
+            return [{ id: "xm-pay-" + tid, name: "喜马拉雅", url: XM.fixUrl(prF.url),
+                      description: "m4a · " + (dur || "音频") + "（直链）", skipRedirectProbe: true }];
+          }
+        } catch (eF) {}
+      }
+      u = await xmResolveRedirect(ctx, u);
+    }
     return [{
       id: "xm-" + tid,
       name: "喜马拉雅",

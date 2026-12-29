@@ -2,7 +2,7 @@
   "format": 1,
   "title": "Minis 自建扩展源",
   "description": "黄果短剧、瓜子影视、抖音直播、黑料网等 Conflux 扩展（黄果全集播放 / 瓜子榜单与全站换源 / 抖音公开直播 / 黑料吃瓜多线路）。添加后在扩展列表启用即可。",
-  "updated": "2026-12-29T14:34:41Z",
+  "updated": "2026-12-29T14:52:36Z",
   "packages": [
     {
       "id": "conflux.aigo",
@@ -250,7 +250,7 @@
       "author": "Conflux Community",
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/ximalaya.png",
       "engine": 1,
-      "version": "1.4.0",
+      "version": "1.4.1",
       "types": [
         "widget",
         "search",
@@ -259,10 +259,10 @@
         "playback"
       ],
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/ximalaya.js",
-      "md5": "884657c7b99731fcb45c6fd6859d861b",
-      "size": 91885,
-      "updated": "2026-12-29T14:34:41Z",
-      "changelog": "1.4.0（重要修复）：VIP 听时通道放行——移除错误的 isAuthorized 拦截（实测真凭证下服务端 isAuthorized=false 仍下发完整音频，6.87MB/568s 与阅读真机一致），听时 Cookie 对齐原版格式。付费集现在可完整播放：填好包设置里的登录 Cookie 后直接点播即可。"
+      "md5": "567c50acc7d54702b3399cfccb4d4fe3",
+      "size": 92608,
+      "updated": "2026-12-29T14:52:36Z",
+      "changelog": "1.4.1：免费集也换 https 直链——不再走 redirect 网关（302 落 http 触 ATS 导致 00:00 无法播），有登录 Cookie 时免费集走已购通道直接拿 CDN 直链。1.4.0：移除错误的听时 isAuthorized 拦截，付费集可完整播放。"
     }
   ]
 }
