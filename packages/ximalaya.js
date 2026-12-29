@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.0.0";
+var VERSION = "1.0.1";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -995,7 +995,14 @@ var XM_AUTH = {
   aesDec: function(cipherBytes, keyHex){
     try {
       var plain = XMCrypto.aesEcbDecrypt(cipherBytes, XMCrypto.hexToBytes(String(keyHex)));
-      return XMCrypto.utf8Decode(plain).replace(/[\u0000\s]+$/g, '');
+      var r = XMCrypto.utf8Decode(plain);
+      /* 形态防御（照 jslib 原版，坑 #150-2）：明文若是 hex 文本（baseInfo/decField 场景），
+         按 JSON/URL/媒体路径形态转一次，不能只认 .m4a/.mp3 后缀 */
+      if (r && /^[0-9a-fA-F]+$/.test(r) && r.length % 2 === 0 && r.length > 8) {
+        var conv = XMCrypto.utf8Decode(XMCrypto.hexToBytes(r));
+        if (conv && (/^\s*[\{\[]/.test(conv) || /^https?:\/\//i.test(conv) || /^[\w\-]+\//.test(conv))) r = conv;
+      }
+      return String(r).replace(/[\u0000\s]+$/g, '');
     } catch (e) { return null; }
   },
 

@@ -2,7 +2,7 @@
   "format": 1,
   "title": "Minis 自建扩展源",
   "description": "黄果短剧、瓜子影视、抖音直播、黑料网等 Conflux 扩展（黄果全集播放 / 瓜子榜单与全站换源 / 抖音公开直播 / 黑料吃瓜多线路）。添加后在扩展列表启用即可。",
-  "updated": "2026-12-29T09:54:32Z",
+  "updated": "2026-12-29T10:09:00Z",
   "packages": [
     {
       "id": "conflux.aigo",
@@ -250,7 +250,7 @@
       "author": "Conflux Community",
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/ximalaya.png",
       "engine": 1,
-      "version": "1.0.0",
+      "version": "1.0.1",
       "types": [
         "widget",
         "search",
@@ -259,10 +259,10 @@
         "playback"
       ],
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/ximalaya.js",
-      "md5": "3aaa8da4d226128ce53a337601a5216d",
-      "size": 70888,
-      "updated": "2026-12-29T09:54:32Z",
-      "changelog": "1.0.0：移植自 iOS 阅读书源喜马拉雅 v2.8。21 个小组件（热播榜/分类/搜索）、列表 20 栏目、详情含全集目录（pageId 翻页，实测 1754 集全量去重）、播放免费集直链 + 付费集已购/听时级联（需在设置粘贴登录 Cookie）。纯音频源，能否播放以 Conflux 真机实测为准。"
+      "md5": "4f6dbf1c45ef06f99b22514f70e36ff8",
+      "size": 71381,
+      "updated": "2026-12-29T10:09:00Z",
+      "changelog": "1.0.1：aesDec 补回 hex 明文形态判定（阅读坑 #150-2，真机 java.aesDecryptHex 会返回 hex 明文；纯 JS 实现保留同款防御）。1.0.0：移植自 iOS 阅读书源喜马拉雅 v2.8，21 小组件/20 栏目/全集目录/免费集直链/付费集已购→听时级联（含听时诱饵 isAuthorized 拦截）。纯音频源，能否播放以真机实测为准。"
     }
   ]
 }
