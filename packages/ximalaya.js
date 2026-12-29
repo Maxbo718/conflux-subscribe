@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.0.1";
+var VERSION = "1.0.2";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -1183,15 +1183,24 @@ async function xmTrackIdAt(ctx, albumId, n) {
   return t && t.trackId ? String(t.trackId) : "";
 }
 
-/* 302 网关地址解析成最终 CDN 直链（失败原样返回，播放器可自行跟 302） */
+/* 302 网关地址解析成最终 CDN 直链。Conflux 宿主会自动跟随重定向，落地的 http:// 会被 iOS ATS 拦截
+   （真机日志：The resource could not be loaded because the App Transport Security policy…），
+   所以不依赖宿主跟随，改为读 Location 头并把 http 落地升级为 https（CDN 两种协议都支持，实测 206 audio/x-m4a）。 */
 async function xmResolveRedirect(ctx, u) {
   try {
     var res = await ctx.http.get(u, { headers: { "User-Agent": XM_UA }, timeoutMs: 10000, followRedirects: false });
-    if (res && res.status >= 300 && res.status < 400) {
-      var loc = res.headers && (res.headers.location || res.headers.Location);
-      if (loc) return XM.fixUrl(loc);
+    var loc = (res && res.headers && (res.headers.location || res.headers.Location)) || "";
+    if (!loc) {
+      try {
+        var rh = await ctx.http.request(u, { method: "HEAD", headers: { "User-Agent": XM_UA }, followRedirects: false });
+        if (rh && rh.headers) loc = rh.headers.location || rh.headers.Location || "";
+      } catch (e2) { /* 无 request/HEAD 能力时回退 */ }
     }
-  } catch (e) { /* 跟随重定向失败/不支持时回退 */ }
+    loc = String(loc || "");
+    if (/^\/\//.test(loc)) loc = "https:" + loc;
+    else if (/^http:\/\//i.test(loc)) loc = "https://" + loc.slice(7);
+    return loc ? XM.fixUrl(loc) : u;
+  } catch (e) { /* 解析失败时回退原地址（播放器自行跟 302，可能受 ATS 影响） */ }
   return u;
 }
 
@@ -1211,7 +1220,8 @@ async function xmSourcesForTrack(ctx, tid) {
       id: "xm-" + tid,
       name: "喜马拉雅",
       url: u,
-      description: "m4a · " + (dur || "音频")
+      description: "m4a · " + (dur || "音频"),
+      skipRedirectProbe: true
     }];
   }
   /* 付费集：登录后依次试「已购 → 听时」（v2.8 同款级联） */
@@ -1221,7 +1231,7 @@ async function xmSourcesForTrack(ctx, tid) {
   }
   var pr = await XM_AUTH.payUrl(ctx, tid, auth);
   if (pr && pr.url) {
-    return [{ id: "xm-pay-" + tid, name: "喜马拉雅 · 已购", url: XM.fixUrl(pr.url), description: "已购通道 · " + (dur || "音频") }];
+    return [{ id: "xm-pay-" + tid, name: "喜马拉雅 · 已购", url: XM.fixUrl(pr.url), description: "已购通道 · " + (dur || "音频"), skipRedirectProbe: true }];
   }
   var stErr = "";
   var q = await XM_TICKET.quota(ctx, auth);
@@ -1236,7 +1246,7 @@ async function xmSourcesForTrack(ctx, tid) {
     if (trackDur > 120 && sd > 0 && sd + 30 < trackDur) {
       stErr = "听时通道只给了 " + Math.round(sd) + " 秒片段（额度不足或凭证无效）";
     } else {
-      return [{ id: "xm-st-" + tid, name: "喜马拉雅 · 听时", url: XM.fixUrl(st.url), description: "听时通道 · 约剩 " + xmDurationText(remain) }];
+      return [{ id: "xm-st-" + tid, name: "喜马拉雅 · 听时", url: XM.fixUrl(st.url), description: "听时通道 · 约剩 " + xmDurationText(remain), skipRedirectProbe: true }];
     }
   }
   if (st && st.err) stErr = (stErr ? stErr + " / " : "") + String(st.err).slice(0, 90);
@@ -1343,6 +1353,28 @@ var XM_PLACEHOLDER = {
     { ref: { source: "custom", id: "al:34220825", mediaType: "tv" }, title: "遮天 | 辰东作品，头陀渊&小桃红精品双播 | 热播动画原著 | 多人有声剧", subtitle: "头陀渊讲故事 · 2615 集 · 完结", images: { poster: "https://imagev2.xmcdn.com/storages/8161-audiofreehighqps/40/36/GKwRIaIIqmHyAAW56AJGyB5k.jpeg", backdrop: "https://imagev2.xmcdn.com/storages/8161-audiofreehighqps/40/36/GKwRIaIIqmHyAAW56AJGyB5k.jpeg" } },
     { ref: { source: "custom", id: "al:3160816", mediaType: "tv" }, title: "超品相师（丸子演播）", subtitle: "丸子 · 2073 集 · 完结", images: { poster: "https://imagev2.xmcdn.com/group31/M0B/32/99/wKgJSVmsrCriVU1JAAGXUWKbBUM350.jpg", backdrop: "https://imagev2.xmcdn.com/group31/M0B/32/99/wKgJSVmsrCriVU1JAAGXUWKbBUM350.jpg" } },
     { ref: { source: "custom", id: "al:71143288", mediaType: "tv" }, title: "大秦：不装了，你爹我是秦始皇丨爆笑穿越丨伍壹剧社多人剧|赵家继承人秦朝", subtitle: "伍壹剧社 · 1568 集 · 完结", images: { poster: "https://imagev2.xmcdn.com/storages/d7e2-audiofreehighqps/F6/00/GKwRIaIG_y4sABAAAAGkNjOk.jpeg", backdrop: "https://imagev2.xmcdn.com/storages/d7e2-audiofreehighqps/F6/00/GKwRIaIG_y4sABAAAAGkNjOk.jpeg" } },
+    { ref: { source: "custom", id: "al:44741345", mediaType: "tv" }, title: "万古第一神丨有声的紫襟（3D音效玄幻多人有声剧）", subtitle: "有声的紫襟 · 5185 集", images: { poster: "https://imagev2.xmcdn.com/storages/179b-audiofreehighqps/79/0A/CMCoOR4Drje5AAqVdwBxf7O9.jpg", backdrop: "https://imagev2.xmcdn.com/storages/179b-audiofreehighqps/79/0A/CMCoOR4Drje5AAqVdwBxf7O9.jpg" } },
+    { ref: { source: "custom", id: "al:25010802", mediaType: "tv" }, title: "最佳女婿｜都市异能多人有声剧｜一种侃侃｜VIP免费有声小说", subtitle: "一种侃侃 · 2969 集", images: { poster: "https://imagev2.xmcdn.com/group62/M06/9A/80/wKgMcV0luuPCXXrnAAh6hcMc-WA622.jpg", backdrop: "https://imagev2.xmcdn.com/group62/M06/9A/80/wKgMcV0luuPCXXrnAAh6hcMc-WA622.jpg" } },
+    { ref: { source: "custom", id: "al:23034547", mediaType: "tv" }, title: "仙武帝尊｜丹田被废逆袭｜帝火传承｜长篇完结玄幻", subtitle: "果维听书 · 2900 集 · 完结", images: { poster: "https://imagev2.xmcdn.com/storages/88ba-audiofreehighqps/B8/15/GKwRIJIOIpl8AA1X4ASy1Chj.jpeg", backdrop: "https://imagev2.xmcdn.com/storages/88ba-audiofreehighqps/B8/15/GKwRIJIOIpl8AA1X4ASy1Chj.jpeg" } },
+    { ref: { source: "custom", id: "al:12169061", mediaType: "tv" }, title: "一念永恒|头陀渊&小桃红倾情演绎，大神作者耳根经典作品", subtitle: "头陀渊讲故事 · 1316 集 · 完结", images: { poster: "https://imagev2.xmcdn.com/group68/M01/18/E1/wKgMeF3XzwnxQVqkAAFZPgIG4VI744.jpg", backdrop: "https://imagev2.xmcdn.com/group68/M01/18/E1/wKgMeF3XzwnxQVqkAAFZPgIG4VI744.jpg" } },
+    { ref: { source: "custom", id: "al:19383749", mediaType: "tv" }, title: "王的女人谁敢动｜爆笑古言｜一刀苏苏演播｜双播精品有声剧｜穿越", subtitle: "一刀苏苏 · 1887 集 · 完结", images: { poster: "https://imagev2.xmcdn.com/group50/M00/48/C5/wKgKmVvvmKCRMK-JAAF-6QUkwdE602.jpg", backdrop: "https://imagev2.xmcdn.com/group50/M00/48/C5/wKgKmVvvmKCRMK-JAAF-6QUkwdE602.jpg" } },
+    { ref: { source: "custom", id: "al:8695127", mediaType: "tv" }, title: "最强弃少 | 头陀渊&小桃红 | 重生打脸 | 都市修真", subtitle: "头陀渊讲故事 · 1419 集 · 完结", images: { poster: "https://imagev2.xmcdn.com/group34/M04/5C/F1/wKgJYVny-gHiBS6qAAYUu-jUUi0297.jpg", backdrop: "https://imagev2.xmcdn.com/group34/M04/5C/F1/wKgJYVny-gHiBS6qAAYUu-jUUi0297.jpg" } },
+    { ref: { source: "custom", id: "al:69486129", mediaType: "tv" }, title: "灵境行者丨腾讯动漫原著丨卖报小郎君口碑新作丨紫襟领衔多人有声剧", subtitle: "有声的紫襟 · 2008 集 · 完结", images: { poster: "https://imagev2.xmcdn.com/storages/aa7b-audiofreehighqps/64/1E/GAqhy90ObDNJAAUyoATQTNGo.jpeg", backdrop: "https://imagev2.xmcdn.com/storages/aa7b-audiofreehighqps/64/1E/GAqhy90ObDNJAAUyoATQTNGo.jpeg" } },
+    { ref: { source: "custom", id: "al:3071659", mediaType: "tv" }, title: "首席医官丨首席御医|冬奥冠军王濛推荐|职场商战超经典神作", subtitle: "阿陈书场 · 622 集 · 完结", images: { poster: "https://imagev2.xmcdn.com/group11/M0A/CB/C0/wKgDa1aDNfbCQ0F-AAQuYGPWMgM050.jpg", backdrop: "https://imagev2.xmcdn.com/group11/M0A/CB/C0/wKgDa1aDNfbCQ0F-AAQuYGPWMgM050.jpg" } },
+    { ref: { source: "custom", id: "al:2684034", mediaType: "tv" }, title: "雪中悍刀行 | 无删减合集&大斌版|同名影视原著", subtitle: "大斌 · 988 集", images: { poster: "https://imagev2.xmcdn.com/storages/d865-audiofreehighqps/80/5A/GAqhbygO8WAeAAQ8eAULbgUN.jpeg", backdrop: "https://imagev2.xmcdn.com/storages/d865-audiofreehighqps/80/5A/GAqhbygO8WAeAAQ8eAULbgUN.jpeg" } },
+    { ref: { source: "custom", id: "al:61310701", mediaType: "tv" }, title: "凡人修仙传|杨洋主演影视原著|姜广涛配音多播版本", subtitle: "光合积木 · 2115 集 · 完结", images: { poster: "https://imagev2.xmcdn.com/storages/fe9f-audiofreehighqps/D9/DA/GKwRIJEGGtnIAAOdbwEyhidG.jpeg", backdrop: "https://imagev2.xmcdn.com/storages/fe9f-audiofreehighqps/D9/DA/GKwRIJEGGtnIAAOdbwEyhidG.jpeg" } },
+    { ref: { source: "custom", id: "al:14868992", mediaType: "tv" }, title: "茅山捉诡人|都市捉妖人|张老道V演播", subtitle: "张老道V · 3595 集 · 完结", images: { poster: "https://imagev2.xmcdn.com/group74/M02/E4/8E/wKgO0l5V63KRZJ9MAAE_AroG82I455.JPG", backdrop: "https://imagev2.xmcdn.com/group74/M02/E4/8E/wKgO0l5V63KRZJ9MAAE_AroG82I455.JPG" } },
+    { ref: { source: "custom", id: "al:57141014", mediaType: "tv" }, title: "北派盗墓笔记丨作者云峰丨全网霸榜&写实盗墓文| 灵异探险|我在地底挖宝贝又名北境", subtitle: "老彩故事会 · 2798 集", images: { poster: "https://imagev2.xmcdn.com/storages/894f-audiofreehighqps/04/12/GMCoOSMF4-CNAANEhQEYVIZl.jpg", backdrop: "https://imagev2.xmcdn.com/storages/894f-audiofreehighqps/04/12/GMCoOSMF4-CNAANEhQEYVIZl.jpg" } },
+    { ref: { source: "custom", id: "al:68724415", mediaType: "tv" }, title: "头狼丨头陀渊工作室丨都市热血爽文丨多人有声剧", subtitle: "头陀渊工作室 · 5395 集 · 完结", images: { poster: "https://imagev2.xmcdn.com/storages/35ad-audiofreehighqps/48/3D/GKwRIaIGffuoAAPfJwFqxES1.jpeg", backdrop: "https://imagev2.xmcdn.com/storages/35ad-audiofreehighqps/48/3D/GKwRIaIGffuoAAPfJwFqxES1.jpeg" } },
+    { ref: { source: "custom", id: "al:75075442", mediaType: "tv" }, title: "无敌剑域丨玄幻热血爽文丨一剑独尊、我有一剑 前传丨紫襟领衔多人有声剧", subtitle: "有声的紫襟 · 3979 集 · 完结", images: { poster: "https://imagev2.xmcdn.com/storages/51d3-audiofreehighqps/E8/6B/GMCoOSAH8skKAA7BRwIGPE6p.jpeg", backdrop: "https://imagev2.xmcdn.com/storages/51d3-audiofreehighqps/E8/6B/GMCoOSAH8skKAA7BRwIGPE6p.jpeg" } },
+    { ref: { source: "custom", id: "al:49808826", mediaType: "tv" }, title: "诡秘之主 | 多人有声剧丨同名动画原著 | 西幻克苏鲁 | 爱潜水的乌贼作品", subtitle: "8082Audio · 2070 集 · 完结", images: { poster: "https://imagev2.xmcdn.com/storages/ba25-audiofreehighqps/01/86/CKwRIMAEn3U-AAjGoQC6bDnb.jpg", backdrop: "https://imagev2.xmcdn.com/storages/ba25-audiofreehighqps/01/86/CKwRIMAEn3U-AAjGoQC6bDnb.jpg" } },
+    { ref: { source: "custom", id: "al:19095902", mediaType: "tv" }, title: "圣墟 | 头陀渊&小桃红 | 遮天后传 | 多人有声剧", subtitle: "头陀渊讲故事 · 2379 集 · 完结", images: { poster: "https://imagev2.xmcdn.com/group51/M06/0F/2D/wKgKmlvs6ZXC2lPsAAKinZdNYj0575.jpg", backdrop: "https://imagev2.xmcdn.com/group51/M06/0F/2D/wKgKmlvs6ZXC2lPsAAKinZdNYj0575.jpg" } },
+    { ref: { source: "custom", id: "al:4615999", mediaType: "tv" }, title: "《斗破苍穹》20亿网络点击神作 | 原著无删减，畅听全集 | 多人有声剧", subtitle: "暮玖Ayla · 1191 集 · 完结", images: { poster: "https://imagev2.xmcdn.com/group63/M09/C5/CD/wKgMaF0B_lHT0xh9AAGexs7WtMY059.jpg", backdrop: "https://imagev2.xmcdn.com/group63/M09/C5/CD/wKgMaF0B_lHT0xh9AAGexs7WtMY059.jpg" } },
+    { ref: { source: "custom", id: "al:9724463", mediaType: "tv" }, title: "《剑来》上 | 原文无删减&大斌", subtitle: "大斌 · 885 集 · 完结", images: { poster: "https://imagev2.xmcdn.com/storages/e8b3-audiofreehighqps/F2/36/GKwRIJEKmdQJAASE_wMCw5ry.jpeg", backdrop: "https://imagev2.xmcdn.com/storages/e8b3-audiofreehighqps/F2/36/GKwRIJEKmdQJAASE_wMCw5ry.jpeg" } },
+    { ref: { source: "custom", id: "al:81519744", mediaType: "tv" }, title: "蛊真人| 大爱仙尊|暗黑反派鼻祖|网文三大神作|杀伐果断|精品多播|老宝玉演播|", subtitle: "老宝玉_白玉京 · 3434 集 · 完结", images: { poster: "https://imagev2.xmcdn.com/storages/fbf9-audiofreehighqps/48/F5/GKwRIUEKBineAAbfawLNGKZa.jpeg", backdrop: "https://imagev2.xmcdn.com/storages/fbf9-audiofreehighqps/48/F5/GKwRIUEKBineAAbfawLNGKZa.jpeg" } },
+    { ref: { source: "custom", id: "al:23889957", mediaType: "tv" }, title: "重生八零，媳妇有点辣|周也、翟潇闻领衔主演《你好1983》 |君颜演播多人有声剧", subtitle: "君颜讲故事 · 2361 集 · 完结", images: { poster: "https://imagev2.xmcdn.com/group60/M07/E3/A5/wKgLb1zsPbGww3LbAAyIvTdcEV0935.jpg", backdrop: "https://imagev2.xmcdn.com/group60/M07/E3/A5/wKgLb1zsPbGww3LbAAyIvTdcEV0935.jpg" } },
+    { ref: { source: "custom", id: "al:47040298", mediaType: "tv" }, title: "万族之劫丨都市玄幻多人有声剧丨一种侃侃｜VIP免费有声小说", subtitle: "一种侃侃 · 3543 集 · 完结", images: { poster: "https://imagev2.xmcdn.com/storages/4689-audiofreehighqps/77/3E/CKwRIDoEqfpVAAudSgC-JaaP.jpg", backdrop: "https://imagev2.xmcdn.com/storages/4689-audiofreehighqps/77/3E/CKwRIDoEqfpVAAudSgC-JaaP.jpg" } },
+    { ref: { source: "custom", id: "al:55045267", mediaType: "tv" }, title: "夜的命名术丨年度都市异能霸榜神作丨紫襟领衔有声剧", subtitle: "有声的紫襟 · 1864 集 · 完结", images: { poster: "https://imagev2.xmcdn.com/storages/3536-audiofreehighqps/49/A6/GMCoOSIFdgmSAAHeCwD7aO2S.jpg", backdrop: "https://imagev2.xmcdn.com/storages/3536-audiofreehighqps/49/A6/GMCoOSIFdgmSAAHeCwD7aO2S.jpg" } },
   ]
 };
 
