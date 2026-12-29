@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.4.1";
+var VERSION = "1.4.2";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -559,7 +559,17 @@ var XM = {
     if (headers) for (var k2 in headers) h[k2] = headers[k2];
     var res = await ctx.http.post(url, body, { headers: h, timeoutMs: 15000 });
     if (!res) throw new Error("无响应");
-    if (res.status >= 400) throw new Error("HTTP " + res.status);
+    if (res.status >= 400) {
+      /* 诊断：带上响应体原文（服务端会写明 400 的具体原因），并自动重试一次排除瞬态 */
+      var peek = res.data === undefined ? "(无响应体)" : String(typeof res.data === "string" ? res.data : JSON.stringify(res.data)).replace(/\s+/g, " ").slice(0, 200);
+      var res2 = null;
+      try { res2 = await ctx.http.post(url, body, { headers: h, timeoutMs: 15000 }); } catch (eR) {}
+      if (res2 && res2.status === 200) {
+        return typeof res2.data === "string" ? res2.data : JSON.stringify(res2.data);
+      }
+      var peek2 = (res2 && res2.status >= 400) ? (" 重试仍 " + res2.status) : "";
+      throw new Error("HTTP " + res.status + " 响应体: " + peek + peek2);
+    }
     return typeof res.data === "string" ? res.data : JSON.stringify(res.data);
   },
 
