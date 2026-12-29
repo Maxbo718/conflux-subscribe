@@ -2,7 +2,7 @@
   "format": 1,
   "title": "Minis 自建扩展源",
   "description": "黄果短剧、瓜子影视、抖音直播、黑料网等 Conflux 扩展（黄果全集播放 / 瓜子榜单与全站换源 / 抖音公开直播 / 黑料吃瓜多线路）。添加后在扩展列表启用即可。",
-  "updated": "2026-12-29T13:47:42Z",
+  "updated": "2026-12-29T13:55:59Z",
   "packages": [
     {
       "id": "conflux.aigo",
@@ -250,7 +250,7 @@
       "author": "Conflux Community",
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/ximalaya.png",
       "engine": 1,
-      "version": "1.3.0",
+      "version": "1.3.1",
       "types": [
         "widget",
         "search",
@@ -259,10 +259,10 @@
         "playback"
       ],
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/ximalaya.js",
-      "md5": "c5c56957b54b3e8afd68fef8b19eca36",
+      "md5": "04e19de242a06ae0dcf7695c28048a08",
       "size": 92044,
-      "updated": "2026-12-29T13:47:42Z",
-      "changelog": "1.3.0：修复登录验证方式——不再用昵称接口给用户 Cookie 判死刑（该接口拒 Cookie 不等于不能播），改为一键自测：填好包设置里的 Cookie 后，点登录卡片→播放按钮，直接用付费集样本实测「已购/听时」取流并返回两通道真实结果。文案改为引导填包设置（全局生效）。"
+      "updated": "2026-12-29T13:55:59Z",
+      "changelog": "1.3.1：修正登录自测样本为确认的付费正片（原样本是免费引流集，会造成误报）。1.3.0：登录改为一键播放自测 + 引导填包设置（全局生效）。"
     }
   ]
 }
