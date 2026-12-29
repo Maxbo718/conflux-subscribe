@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.2.1";
+var VERSION = "1.3.0";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -1194,6 +1194,7 @@ async function xmTrackIdAt(ctx, albumId, n) {
   return t && t.trackId ? String(t.trackId) : "";
 }
 
+var XM_LOGIN_SAMPLE_TID = "402040757"; /* 付费集样本（匿名不可播），用于登录链路自测 */
 /* ---------- 登录助手：状态检查 + 指引页（Conflux 无网页登录，只能粘贴 Cookie） ---------- */
 async function xmCheckLogin(ctx) {
   var auth = XM.auth(ctx);
@@ -1203,7 +1204,7 @@ async function xmCheckLogin(ctx) {
     "https://mobile.ximalaya.com/mobile-user/v1/user/info?device=android",
     "https://mobile.ximalaya.com/mobile/v1/user/info?device=android"
   ];
-  var lastInfo = "";
+  var infos = [];
   for (var i = 0; i < urls.length; i++) {
     var j = null, status = 0, errMsg = "", bodyPeek = "";
     try {
@@ -1218,44 +1219,66 @@ async function xmCheckLogin(ctx) {
     } catch (e) {
       errMsg = (e && e.message) ? e.message : String(e);
     }
-    if (j && Number(j.ret) === 0 && j.data) {
-      var nick = xmStr(j.data.nickname || j.data.nickName || (j.data.user && j.data.user.nickname));
-      var vip = j.data.isVip === true || j.data.vip === true || (j.data.user && j.data.user.isVip === true);
-      return { ok: true, state: "ok", uid: auth.uid, nick: nick, vip: vip,
-               text: "已登录：" + (nick || ("uid " + auth.uid)) + (vip ? " · 会员" : "") };
+    if (j && typeof j === "object") {
+      /* 成功响应未必包 ret=0：直接返回用户对象的形态（含 nickname 等字段）也算已登录 */
+      var u = (j.data && typeof j.data === "object" && (j.data.nickname || j.data.nickName || j.data.uid)) ? j.data : j;
+      var nick0 = xmStr(u.nickname || u.nickName || (u.user && u.user.nickname));
+      var uid0 = xmStr(u.uid || u.userId || (u.user && (u.user.uid || u.user.id)));
+      var code0 = j.ret !== undefined ? j.ret : (j.code !== undefined ? j.code : null);
+      var okShape = (nick0 || (uid0 && String(uid0) === String(auth.uid))) && (code0 === null || Number(code0) === 0 || Number(code0) === 200);
+      if (okShape) {
+        var vip = u.isVip === true || u.vip === true || u.isVip === 1 || (u.user && u.user.isVip === true);
+        return { ok: true, state: "ok", uid: auth.uid, nick: nick0, vip: vip,
+                 text: "已登录：" + (nick0 || ("uid " + (uid0 || auth.uid))) + (vip ? " · 会员" : "") };
+      }
+      var snippet = "";
+      try { snippet = JSON.stringify(j).slice(0, 180); } catch (e) { snippet = ""; }
+      infos.push("#" + (i + 1) + " 接口响应：" + (snippet || ("ret=" + j.ret)));
+    } else if (errMsg) {
+      infos.push("#" + (i + 1) + " 网络报错：" + errMsg.slice(0, 80));
+    } else {
+      infos.push("#" + (i + 1) + " HTTP " + status + (bodyPeek ? " 片段：" + bodyPeek.slice(0, 90) : "（无响应体）"));
     }
-    if (errMsg) lastInfo = "网络请求报错：" + errMsg.slice(0, 100);
-    else if (j) lastInfo = "接口返回 ret=" + j.ret + (j.msg ? "（" + j.msg + "）" : "");
-    else lastInfo = "HTTP " + status + (bodyPeek ? "，返回内容片段：" + bodyPeek : "，无响应体");
   }
   return { ok: false, state: "invalid", uid: auth.uid,
-           text: "Cookie 失效或验证未通过：" + lastInfo + tail + "。请确认复制的是登录后的完整 Cookie 且未过期" };
+           text: "Cookie 失效或验证未通过：" + (infos.join(" | ") || "无结果") + tail + "。可忽略此状态直接试播付费集（以实际播放为准）" };
 }
 
 async function xmLoadLogin(ctx) {
-  var st = await xmCheckLogin(ctx);
-  /* Conflux 的 detail 是影视模型：overview 在真机详情页不渲染（1.1.1 真机实证），related 被当关联推荐。
-     可见的承载位只有 title/subtitle/description 与 episodes 标题区。把指引拆成「步骤集」放进 episodes，
-     每集标题是一步说明，正文用 episode.overview；同时把状态写进 title/description。 */
-  var who = st.ok ? ("已登录 · " + (st.nick || ("uid " + st.uid)) + (st.vip ? " · 会员" : ""))
-           : (st.state === "anonymous" ? "未登录" : "Cookie 已失效");
-  var steps = [
-    ["① 在哪里填 Cookie（两种方式）",
-     "方式 A（推荐）：首页长按任意一个「喜马拉雅」小组件 → 菜单第一项「编辑」→ 卡片翻到背面 → 填「登录 Cookie（喜马拉雅）」→ 完成。只在这张卡片及其打开的详情/播放里生效。\n方式 B（全局）：底部「扩展」→ 右上角箱子图标进 Installed → 点「喜马拉雅听书」进包详情 → 顶部「Settings」区域 → 填「登录 Cookie」。"],
-    ["② Cookie 怎么来（借「阅读」App）", "打开「阅读」→ 我的 → 书源 → 喜马拉雅听书 → 登录（手机号密码或短信）。登录成功后在书源的「检查状态」里能看到 token，把含 1&_token= 的整段 Cookie 复制出来。"],
-    ["③ Cookie 怎么来（电脑浏览器）", "电脑浏览器打开 www.ximalaya.com 并登录，按 F12 → Application → Cookies → https://www.ximalaya.com，找到名为 1&_token 的那一行，复制它的值（形如 123456789&abcdef...）。"],
-    ["④ 格式与优先级", "完整 Cookie 串、只填 token 值或 JSON 都能识别，会自动拆出 uid 和 token。卡片里填的优先于包设置里的。填完后回首页下拉刷新，登录卡片标题变成「已登录 · 昵称」即成功。"],
-    ["⑤ 登录后能听什么", "付费集会依次尝试：① 已购内容 ② 听时额度（登录账号可获得的官方免费收听时长）。两者都没有时提示「立即购买畅听」——那是账号未购买且额度用完，本扩展不提供破解。"],
-    ["⑥ 常见问题", "显示「Cookie 已失效」：过期了，重新登录网页版再复制。显示「听时未放行」：凭证有效但本集不在听时范围。登录正常但播放卡住：播放器层面问题，请导出诊断日志。"]
+  var hasCookie = !!(ctx.settings && xmStr(ctx.settings.xmToken));
+  var auth = XM.auth(ctx);
+  var stateLine = auth.ok
+    ? "当前已识别到 Cookie：账号 uid=" + auth.uid + "，token 长度 " + auth.token.length + "。"
+    : "当前未识别到有效格式的 Cookie（未登录状态，付费集取不了流）。";
+  var lines = [
+    stateLine,
+    "",
+    "【正确填法：填在包设置里，全局所有卡片生效】",
+    "你之前填在「登录」卡片里的 Cookie 只对这张卡片生效，点其它专辑卡片播放时读不到。请改填包设置：",
+    "1. 点底部「扩展 / Extensions」页",
+    "2. 点右上角的箱子图标，进入已安装包列表（Installed）",
+    "3. 点「喜马拉雅听书」，进入包详情页",
+    "4. 顶部「Settings」区域 → 找到「登录 Cookie」输入框 → 粘贴 → 保存",
+    "",
+    "【怎么拿到 Cookie】",
+    "· 方法 A（借「阅读」App）：阅读 → 我的 → 书源 → 喜马拉雅听书 → 登录（手机号密码或短信），登录后复制含 1&_token= 的那段 Cookie",
+    "· 方法 B（电脑）：浏览器登录 www.ximalaya.com → F12 → Application → Cookies → 复制 1&_token 的值",
+    "· 三种格式都能识别：完整 Cookie 串 / 只填 token 值（数字&字母）/ 被编码成 %26 的形式",
+    "",
+    "【怎么确认真的能用】",
+    "填好包设置后回到本页，直接点底部的「播放」按钮做自测：扩展会拿你的 Cookie 去试一个付费集的「已购 → 听时」取流。",
+    "· 能播放 = 登录和取流链路全通，之后所有付费专辑按同样方式走",
+    "· 报错文案里会出现两通道的真实返回，发给我即可定位",
+    "",
+    "【常见问题】",
+    "· 首页「喜马拉雅登录」卡片现在只是状态牌，不用管它显示什么，以本页播放自测为准",
+    "· 提示「需要购买 / 726」：说明大概率凭证已被接受，只是该样本专辑没购买且听时额度用完，换你确认已购的专辑试播",
   ];
-  var eps = steps.map(function (s, i) {
-    return { season: 1, episode: i + 1, title: s[0], overview: s[1] };
-  });
   return {
-    ref: { source: "custom", id: "xm:login" }, title: "喜马拉雅登录 · " + who, kind: "movie",
-    subtitle: st.ok ? "凭证可用，付费集将走「已购 → 听时额度」" : "登录后可听已购内容和官方赠送的听时额度",
-    description: st.text,
-    overview: [st.text, ""].concat(steps.map(function (s) { return s[0] + "：" + s[1]; })).join("\n"),
+    ref: { source: "custom", id: "xm:login" }, title: "喜马拉雅登录 · " + (auth.ok ? "已填 Cookie（点下方播放自测）" : "未填 Cookie"), kind: "movie",
+    subtitle: hasCookie ? "点下方播放按钮做付费链路自测" : "按简介第 1~4 步把 Cookie 填进包设置",
+    description: stateLine,
+    overview: lines.join("\n"),
     episodes: [], related: []
   };
 }
@@ -1405,6 +1428,22 @@ async function xmLoadDetail(ctx, input) {
 async function xmLoadPlayback(ctx, input) {
   var ref = (input && input.ref) || {};
   var id = xmStr(ref.id);
+  if (id === "xm:login") {
+    var authL = XM.auth(ctx);
+    var hasCookie = !!(ctx.settings && xmStr(ctx.settings.xmToken));
+    if (!authL.ok || !hasCookie) {
+      xmFail("not_found", "还没有可用的登录 Cookie。请先把它填到【包设置】里（全局生效，路径见本页简介）：Extensions 页 → 右上角箱子图标 → 点「喜马拉雅听书」→ 顶部 Settings → 「登录 Cookie」→ 粘贴保存。填好后回到本页再点播放自测。", false);
+    }
+    try {
+      var ls = await xmSourcesForTrack(ctx, XM_LOGIN_SAMPLE_TID);
+      var ch = (ls && ls[0] && ls[0].name) || "直链";
+      return [{ id: "xm-login-ok", name: "✅ 登录链路可用（" + ch + "）· 点此试播", url: ls[0].url,
+                description: "已用 uid=" + authL.uid + " 的凭证从付费集样本取到流 · " + ch, skipRedirectProbe: true }];
+    } catch (e) {
+      var em = (e && e.message) ? e.message : String(e);
+      xmFail("not_found", "自测未通过（账号 uid=" + authL.uid + "，token 长 " + authL.token.length + "）：" + em + "。判读方法：若写「需要购买 / 726」且没有出现「未登录/401」，多半说明凭证已被服务端接受、只是这一集没买且听时额度不够——换你确认已购的专辑试播即可确认；若写「登录已失效 / 401」或 Cookie 格式问题，则重新复制登录后的 Cookie。", false);
+    }
+  }
   var tid = "";
   var mt = /^tr:(\d+)$/.exec(id);
   if (mt) tid = mt[1];
@@ -1498,20 +1537,13 @@ var XM_EXTENSIONS = [
       placeholderData: XM_LOGIN_PLACEHOLDER,
       cache: { ttlSeconds: 0 },
       load: async function (ctx, input) {
-        ctx = xmCtxWithToken(ctx, input);
-        var st = await xmCheckLogin(ctx);
-        var who = st.ok ? ("已登录 · " + (st.nick || ("uid " + st.uid)) + (st.vip ? " · 会员" : "")) : null;
-        var sub = st.ok
-          ? "凭证可用 · 付费集走「已购 → 听时额度」"
-          : (st.state === "anonymous"
-              ? "未登录 · 长按本卡片 → 选「编辑」→ 填「登录 Cookie」"
-              : st.text + " · 请重新填 Cookie");
+        var has = !!(ctx.settings && String(ctx.settings.xmToken || "").replace(/\s/g, ""));
         return { items: [{
           ref: { source: "custom", id: "xm:login" },
-          title: st.ok ? "喜马拉雅登录 · " + who : (st.state === "anonymous" ? "喜马拉雅登录 · 未登录" : "喜马拉雅登录 · Cookie 已失效"),
-          subtitle: sub,
-          overview: st.text,
-          badges: [{ title: st.ok ? "已登录" : (st.state === "anonymous" ? "未登录" : "已失效"), color: st.ok ? "#34C759" : "#FF9500" }]
+          title: has ? "喜马拉雅登录 · 已填 Cookie" : "喜马拉雅登录 · 未填 Cookie",
+          subtitle: has ? "点此 → 点「播放」做付费链路自测" : "点此查看包设置的填写路径",
+          overview: has ? "点此进入后点底部播放按钮，用付费集样本验证 Cookie 是否能取流" : "需在包设置（Settings）里填 Cookie，填卡片里只对本卡片生效",
+          badges: [{ title: has ? "已填" : "未填", color: has ? "#34C759" : "#FF9500" }]
         }] };
       }
     },

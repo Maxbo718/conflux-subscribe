@@ -2,7 +2,7 @@
   "format": 1,
   "title": "Minis 自建扩展源",
   "description": "黄果短剧、瓜子影视、抖音直播、黑料网等 Conflux 扩展（黄果全集播放 / 瓜子榜单与全站换源 / 抖音公开直播 / 黑料吃瓜多线路）。添加后在扩展列表启用即可。",
-  "updated": "2026-12-29T13:35:50Z",
+  "updated": "2026-12-29T13:47:42Z",
   "packages": [
     {
       "id": "conflux.aigo",
@@ -250,7 +250,7 @@
       "author": "Conflux Community",
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/ximalaya.png",
       "engine": 1,
-      "version": "1.2.1",
+      "version": "1.3.0",
       "types": [
         "widget",
         "search",
@@ -259,10 +259,10 @@
         "playback"
       ],
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/ximalaya.js",
-      "md5": "d6aa61ef541f4f439030c8f7390a2711",
-      "size": 90502,
-      "updated": "2026-12-29T13:35:50Z",
-      "changelog": "1.2.1：登录检查报错显示真实原因（不再把接口异常吞成「ret=?」），同时用两个接口交叉验证并显示账号 uid 与 token 长度；支持粘贴被 URL 编码（%26）的 Cookie。1.2.0：Cookie 可在小组件「编辑」里填。"
+      "md5": "c5c56957b54b3e8afd68fef8b19eca36",
+      "size": 92044,
+      "updated": "2026-12-29T13:47:42Z",
+      "changelog": "1.3.0：修复登录验证方式——不再用昵称接口给用户 Cookie 判死刑（该接口拒 Cookie 不等于不能播），改为一键自测：填好包设置里的 Cookie 后，点登录卡片→播放按钮，直接用付费集样本实测「已购/听时」取流并返回两通道真实结果。文案改为引导填包设置（全局生效）。"
     }
   ]
 }
