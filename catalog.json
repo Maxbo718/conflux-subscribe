@@ -2,7 +2,7 @@
   "format": 1,
   "title": "Minis 自建扩展源",
   "description": "黄果短剧、瓜子影视、抖音直播、黑料网等 Conflux 扩展（黄果全集播放 / 瓜子榜单与全站换源 / 抖音公开直播 / 黑料吃瓜多线路）。添加后在扩展列表启用即可。",
-  "updated": "2026-12-29T12:28:41Z",
+  "updated": "2026-12-29T12:40:37Z",
   "packages": [
     {
       "id": "conflux.aigo",
@@ -250,7 +250,7 @@
       "author": "Conflux Community",
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/ximalaya.png",
       "engine": 1,
-      "version": "1.1.0",
+      "version": "1.1.1",
       "types": [
         "widget",
         "search",
@@ -259,10 +259,10 @@
         "playback"
       ],
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/ximalaya.js",
-      "md5": "91a669120a095b103abb2156c9586cfd",
-      "size": 87618,
-      "updated": "2026-12-29T12:28:41Z",
-      "changelog": "1.1.0：新增「喜马拉雅登录」小组件——首页直接显示登录状态（匿名/已失效/已登录），点进去有分步复制 Cookie 指引、格式说明和常见问题。登录后付费集走「已购 → 听时额度」两条通道（听时直链不经 302，可绕过 ATS）。1.0.3：诊断日志。1.0.2：ATS 修法（真机无效，已被 1.1.0 登录链路取代）。"
+      "md5": "53be1b2855870a9a339a58a28962f741",
+      "size": 86643,
+      "updated": "2026-12-29T12:40:37Z",
+      "changelog": "1.1.1：修复登录指引页——Conflux 详情页是影视模型，related 会被当成关联推荐、空 episodes 显示「无可播放资源」；指引文案改写进详情正文（overview），打开即见完整登录步骤。1.1.0：登录状态小组件。"
     }
   ]
 }

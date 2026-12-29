@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.1.0";
+var VERSION = "1.1.1";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -1209,29 +1209,43 @@ async function xmCheckLogin(ctx) {
 
 async function xmLoadLogin(ctx) {
   var st = await xmCheckLogin(ctx);
-  var items = [];
-  items.push({
-    ref: { source: "custom", id: "xm:login:status" }, title: st.text,
-    subtitle: st.ok ? "付费集将走「已购 → 听时额度」两条通道" : "登录后可听已购内容和官方赠送的听时额度",
-    overview: st.ok
-      ? "当前凭证可用。播放付费集时会依次尝试：① 已购内容（官方购买记录）② 听时额度（登录账号每天可获得的免费收听时长）。两者都不可用时说明该专辑未购买且额度已用完，可在官方 App 购买或等待额度刷新。"
-      : "登录步骤：\n1. 用 Safari 打开 https://www.ximalaya.com 并登录（支持手机号密码/短信）\n2. 登录后复制本扩展设置里需要的 Cookie（见下方「怎么复制 Cookie」）\n3. 回到 Conflux → 本扩展设置 → 「登录 Cookie」粘贴 → 保存\n4. 回到此页下拉刷新确认状态变为「已登录」",
-    badges: st.ok ? [{ title: "已登录", color: "#34C759" }] : [{ title: "未登录", color: "#FF9500" }]
-  });
-  items.push({
-    ref: { source: "custom", id: "xm:login:howto" }, title: "怎么复制 Cookie（iPhone）",
-    subtitle: "两种方法，任选其一",
-    overview: "方法一（最简单，需已安装「阅读」App）：\n· 阅读 → 我的 → 书源 → 喜马拉雅听书 → 登录 → 用密码或短信登录\n· 登录成功后，阅读会把 Cookie 存在它的 Cookie 罐里；在喜马拉雅书源的「检查状态」里能看到 token\n· 把整段 Cookie 复制出来（含 1&_token= 的那一整串）\n\n方法二（纯 Safari，无需其他 App）：\n· Safari 打开 https://www.ximalaya.com 登录\n· 地址栏输入 javascript: 开头的书签脚本不可用（iOS Safari 限制），所以改用「分享 → 请求桌面网站」后仍无法直接看 Cookie\n· 实际可行：电脑浏览器登录后 F12 → Application → Cookies → 复制 1&_token 的值；或在 iPhone 安装「Stream」等抓包工具看请求头\n\n格式说明：粘贴时可以是任意一种——\n· 完整 Cookie 串：1&_token=123456789&abcdef...; 1&_device=android&xxxx&9.5.1\n· 或只填 token 值：123456789&abcdef...\n· 粘贴后会自动识别 uid 和 token，不用手动拆分"
-  });
-  items.push({
-    ref: { source: "custom", id: "xm:login:faq" }, title: "常见问题",
-    subtitle: "登录后仍然听不了的几种情况",
-    overview: "· 提示「立即购买畅听」：该专辑账号未购买，且听时额度已用完（官方每天赠送的免费时长有限）\n· 提示「登录已失效」：Cookie 过期，重新登录网页版再复制一次\n· 提示「听时未放行」：凭证有效但本集不在听时范围内（部分专辑不参与听时活动）\n· 能登录但播放卡住：这是播放器层面问题，与登录无关，请把诊断日志发给开发者\n\n说明：本扩展不提供任何破解，付费内容仍需官方账号已购或官方赠送的听时额度。"
-  });
+  /* Conflux 的 detail 是影视模型：related 是「关联推荐」且页面会自动调 playback.sources。
+     指引必须写进 detail 自身的 overview，不能做成子条目。 */
+  var status = st.ok
+    ? "✅ 已登录：" + (st.nick || ("uid " + st.uid)) + (st.vip ? "（会员）" : "")
+    : (st.state === "anonymous" ? "⬜ 未登录：只能听免费专辑和限免集" : "❌ " + st.text);
+  var howto = [
+    "【怎么登录】",
+    "Conflux 没有网页登录，需要把浏览器里的登录 Cookie 粘贴到本扩展的设置里。",
+    "",
+    "方法一 · 借「阅读」App（最简单）",
+    "1. 打开「阅读」→ 我的 → 书源 → 喜马拉雅听书 → 登录（手机号密码或短信）",
+    "2. 登录成功后，在书源的「检查状态」里能看到 token",
+    "3. 把含 1&_token= 的整段 Cookie 复制出来",
+    "",
+    "方法二 · 电脑浏览器",
+    "1. 电脑浏览器打开 www.ximalaya.com 并登录",
+    "2. 按 F12 → Application（应用）→ Cookies → https://www.ximalaya.com",
+    "3. 找到名为 1&_token 的那一行，复制它的值（形如 123456789&abcdef...）",
+    "",
+    "【粘贴位置】",
+    "Conflux 首页长按「喜马拉雅听书」小组件 → 扩展设置 → 「登录 Cookie」→ 粘贴 → 保存。",
+    "完整 Cookie 串、只填 token 值、或 JSON 都能识别，会自动拆出 uid 和 token。",
+    "保存后回到首页「喜马拉雅登录」小组件，下拉刷新即可看到状态。",
+    "",
+    "【登录后能听什么】",
+    "付费集会依次尝试：① 已购内容 ② 听时额度（登录账号可获得的官方免费收听时长）。",
+    "两者都没有时提示「立即购买畅听」——那是账号未购买且额度用完，本扩展不提供破解。",
+    "",
+    "【常见问题】",
+    "· 显示「Cookie 已失效」：过期了，重新登录网页版再复制一次",
+    "· 显示「听时未放行」：凭证有效但本集不在听时范围",
+    "· 登录正常但播放卡住：播放器层面问题，请导出诊断日志",
+  ].join("\n");
   return {
     ref: { source: "custom", id: "xm:login" }, title: "喜马拉雅登录", kind: "movie",
-    overview: "Conflux 没有网页登录，需从浏览器或阅读 App 复制登录 Cookie 粘贴到扩展设置。此页用于检查当前登录状态。",
-    episodes: [], related: items
+    overview: status + "\n\n" + howto,
+    episodes: [], related: []
   };
 }
 
