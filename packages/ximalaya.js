@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.4.3";
+var VERSION = "1.4.4";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -824,16 +824,28 @@ XM_TICKET.streamUrl = async function(ctx, trackId, auth, remainSeconds){
   var tk = this.build(auth.uid, dev, null, 'b=lite&s=lite_track_play_url&&u=' + auth.uid);
   var url = 'https://mobile.ximalaya.com/fmobile-track/fmobile/track/v2/baseInfo';
   var body = JSON.stringify({ data: enc });
-  var headers = {
-    'Content-Type': 'application/json;charset=UTF-8',
-    'x-tk': tk,
-    'Cookie': XM.cookieOf(auth)
-  };
-  var raw = null;
-  try {
-    raw = await XM.postText(ctx, url, body, headers);
-    raw = String(raw);
-  } catch (e) { return { ok: false, err: 'baseInfo 请求失败: ' + e.message }; }
+  var raw = null, diag400 = [];
+  var ckVars = [
+    ['A', XM.cookieOf(auth)],
+    ['B', this.cookie(auth)],
+    ['C', XM.cookieOf(auth)]
+  ];
+  for (var vi = 0; vi < ckVars.length; vi++) {
+    var headers = {
+      'Content-Type': 'application/json;charset=UTF-8',
+      'x-tk': tk,
+      'Cookie': ckVars[vi][1]
+    };
+    if (vi === 2) { headers['Accept'] = 'application/json, text/plain, */*'; headers['Accept-Language'] = 'zh-CN,zh;q=0.9'; }
+    try {
+      raw = await XM.postText(ctx, url, body, headers);
+      raw = String(raw);
+      break;
+    } catch (e) {
+      diag400.push(ckVars[vi][0] + '=' + String(e.message).slice(0, 90));
+    }
+  }
+  if (!raw) return { ok: false, err: 'baseInfo 请求失败（三变体） [' + diag400.join(' | ') + ']' };
   var j = null;
   try { j = JSON.parse(raw); } catch (e2) { return { ok: false, err: 'baseInfo 非 JSON: ' + String(raw).slice(0, 60) }; }
   if (!j.data) return { ok: false, err: 'baseInfo 无 data: ' + JSON.stringify(j).slice(0, 80) };

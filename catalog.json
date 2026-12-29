@@ -2,7 +2,7 @@
   "format": 1,
   "title": "Minis 自建扩展源",
   "description": "黄果短剧、瓜子影视、抖音直播、黑料网等 Conflux 扩展（黄果全集播放 / 瓜子榜单与全站换源 / 抖音公开直播 / 黑料吃瓜多线路）。添加后在扩展列表启用即可。",
-  "updated": "2026-12-29T15:17:37Z",
+  "updated": "2026-12-29T15:32:59Z",
   "packages": [
     {
       "id": "conflux.aigo",
@@ -250,7 +250,7 @@
       "author": "Conflux Community",
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/ximalaya.png",
       "engine": 1,
-      "version": "1.4.3",
+      "version": "1.4.4",
       "types": [
         "widget",
         "search",
@@ -259,10 +259,10 @@
         "playback"
       ],
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/ximalaya.js",
-      "md5": "72b8286685fc86651271067d044aec4f",
-      "size": 88080,
-      "updated": "2026-12-29T15:17:37Z",
-      "changelog": "1.4.3：删除首页「喜马拉雅登录」小组件（登录走包设置里的 Cookie 即可，指引已写进设置项说明）；修复搜索小组件参数被关键词覆盖的问题（现在 Cookie 和关键词都能填）。1.4.2：VIP 集 400 诊断。1.4.1：免费集直链。1.4.0：付费集听时放行。"
+      "md5": "30ac48a8084a8a07aee0331ef10c1f96",
+      "size": 88530,
+      "updated": "2026-12-29T15:32:59Z",
+      "changelog": "1.4.4：VIP 集听时请求改为三变体自动回退（A 原样 / B 已购通道同款 Cookie / C 补 Accept 头）——任一成功即用，全败时把每个组合的服务端响应都写进错误信息，一次日志定位真机 HTTP 400 的原因。"
     }
   ]
 }
