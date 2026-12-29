@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.2.0";
+var VERSION = "1.2.1";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -495,6 +495,17 @@ var XM = {
     var raw = "";
     try { raw = ctx && ctx.settings ? xmStr(ctx.settings.xmToken) : ""; } catch (e) { raw = ""; }
     var a = XM_AUTH.parse(raw);
+    if (!a.ok && raw) {
+      /* 浏览器/JSON 复制常见变体：& 被编码成 %26（1%26_token=123%26abc）、带引号或尾逗号 */
+      var alt = raw.replace(/%26/gi, "&").replace(/["']/g, "");
+      var b = XM_AUTH.parse(alt);
+      if (b.ok) a = b;
+    }
+    if (a.ok && a.token) {
+      /* token 里残留的编码或尾部引号/逗号清理 */
+      if (/%[0-9A-Fa-f]{2}/.test(a.token)) { try { a.token = decodeURIComponent(a.token); } catch (e) {} }
+      a.token = a.token.replace(/["',]+$/g, "");
+    }
     if (!a.device) a.device = XM_DEV_DEFAULT;
     return a;
   },
@@ -1187,24 +1198,38 @@ async function xmTrackIdAt(ctx, albumId, n) {
 async function xmCheckLogin(ctx) {
   var auth = XM.auth(ctx);
   if (!auth.ok) return { ok: false, state: "anonymous", text: "未登录：只能听免费专辑和限免集" };
-  var j = null, status = 0;
-  try {
-    var res = await ctx.http.get("https://mobile.ximalaya.com/mobile-user/v1/user/info?device=android",
-                                 { headers: XM.headers(ctx), timeoutMs: 10000 });
-    status = res && res.status;
-    if (res && res.status === 200) {
-      try { j = typeof res.data === "string" ? JSON.parse(res.data) : res.data; } catch (e) { j = null; }
+  var tail = "（账号 uid=" + auth.uid + "，token 长度 " + auth.token.length + "）";
+  var urls = [
+    "https://mobile.ximalaya.com/mobile-user/v1/user/info?device=android",
+    "https://mobile.ximalaya.com/mobile/v1/user/info?device=android"
+  ];
+  var lastInfo = "";
+  for (var i = 0; i < urls.length; i++) {
+    var j = null, status = 0, errMsg = "", bodyPeek = "";
+    try {
+      var res = await ctx.http.get(urls[i], { headers: XM.headers(ctx), timeoutMs: 10000 });
+      status = (res && typeof res.status === "number") ? res.status : -1;
+      var d = res ? res.data : null;
+      if (d && typeof d === "object") { j = d; }
+      else if (typeof d === "string") {
+        bodyPeek = d.slice(0, 120);
+        try { j = JSON.parse(d); } catch (e) { j = null; }
+      }
+    } catch (e) {
+      errMsg = (e && e.message) ? e.message : String(e);
     }
-  } catch (e) { j = null; }
-  if (j && Number(j.ret) === 0 && j.data) {
-    var nick = xmStr(j.data.nickname || j.data.nickName || (j.data.user && j.data.user.nickname));
-    var vip = j.data.isVip === true || j.data.vip === true || (j.data.user && j.data.user.isVip === true);
-    return { ok: true, state: "ok", uid: auth.uid, nick: nick, vip: vip,
-             text: "已登录：" + (nick || ("uid " + auth.uid)) + (vip ? " · 会员" : "") };
+    if (j && Number(j.ret) === 0 && j.data) {
+      var nick = xmStr(j.data.nickname || j.data.nickName || (j.data.user && j.data.user.nickname));
+      var vip = j.data.isVip === true || j.data.vip === true || (j.data.user && j.data.user.isVip === true);
+      return { ok: true, state: "ok", uid: auth.uid, nick: nick, vip: vip,
+               text: "已登录：" + (nick || ("uid " + auth.uid)) + (vip ? " · 会员" : "") };
+    }
+    if (errMsg) lastInfo = "网络请求报错：" + errMsg.slice(0, 100);
+    else if (j) lastInfo = "接口返回 ret=" + j.ret + (j.msg ? "（" + j.msg + "）" : "");
+    else lastInfo = "HTTP " + status + (bodyPeek ? "，返回内容片段：" + bodyPeek : "，无响应体");
   }
-  var why = (status === 401 || status === 403) ? "服务端拒绝（HTTP " + status + "）" : ("接口返回 ret=" + (j ? j.ret : "?"));
   return { ok: false, state: "invalid", uid: auth.uid,
-           text: "Cookie 已失效或格式不对：" + why + "。请重新登录网页版后复制" };
+           text: "Cookie 失效或验证未通过：" + lastInfo + tail + "。请确认复制的是登录后的完整 Cookie 且未过期" };
 }
 
 async function xmLoadLogin(ctx) {
