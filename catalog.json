@@ -2,7 +2,7 @@
   "format": 1,
   "title": "Minis 自建扩展源",
   "description": "黄果短剧、瓜子影视、抖音直播、黑料网等 Conflux 扩展（黄果全集播放 / 瓜子榜单与全站换源 / 抖音公开直播 / 黑料吃瓜多线路）。添加后在扩展列表启用即可。",
-  "updated": "2026-12-29T12:01:58Z",
+  "updated": "2026-12-29T12:22:02Z",
   "packages": [
     {
       "id": "conflux.aigo",
@@ -250,7 +250,7 @@
       "author": "Conflux Community",
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/ximalaya.png",
       "engine": 1,
-      "version": "1.0.2",
+      "version": "1.0.3",
       "types": [
         "widget",
         "search",
@@ -259,10 +259,10 @@
         "playback"
       ],
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/ximalaya.js",
-      "md5": "009ab1b7cc4c6dbc312d22e8a9ff7d9f",
-      "size": 81384,
-      "updated": "2026-12-29T12:01:58Z",
-      "changelog": "1.0.2：修复真机播放失败——302 网关落地为 http:// 被 iOS ATS 拦截（日志：App Transport Security policy requires a secure connection）。扩展层改为自行解析 Location 并升级为 https CDN 直链，三条线路均声明 skipRedirectProbe。1.0.1：aesDec 补回 hex 明文形态判定（阅读坑 #150-2）。1.0.0：移植自 iOS 阅读书源 v2.8。"
+      "md5": "24bf19ac6cd3bb7485ecaf9aef4cd483",
+      "size": 81627,
+      "updated": "2026-12-29T12:22:02Z",
+      "changelog": "1.0.3：诊断版——记录扩展层解析 302 时的真实响应（status/headers/Location），用于定位 ATS 拦截。1.0.2：302 落地 http 触 ATS，自解析 Location + https 直链 + skipRedirectProbe。"
     }
   ]
 }

@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.0.2";
+var VERSION = "1.0.3";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -1187,21 +1187,24 @@ async function xmTrackIdAt(ctx, albumId, n) {
    （真机日志：The resource could not be loaded because the App Transport Security policy…），
    所以不依赖宿主跟随，改为读 Location 头并把 http 落地升级为 https（CDN 两种协议都支持，实测 206 audio/x-m4a）。 */
 async function xmResolveRedirect(ctx, u) {
+  var dbg = "";
   try {
     var res = await ctx.http.get(u, { headers: { "User-Agent": XM_UA }, timeoutMs: 10000, followRedirects: false });
-    var loc = (res && res.headers && (res.headers.location || res.headers.Location)) || "";
-    if (!loc) {
-      try {
-        var rh = await ctx.http.request(u, { method: "HEAD", headers: { "User-Agent": XM_UA }, followRedirects: false });
-        if (rh && rh.headers) loc = rh.headers.location || rh.headers.Location || "";
-      } catch (e2) { /* 无 request/HEAD 能力时回退 */ }
-    }
+    var hdr = (res && res.headers) || {};
+    dbg = "status=" + (res && res.status) + " keys=" + Object.keys(hdr).slice(0, 8).join(",") + " loc=" + String(hdr.location || hdr.Location || "").slice(0, 40);
+    var loc = hdr.location || hdr.Location || "";
+    if (!loc && res && typeof res.data === "string" && /^https?:\/\//i.test(res.data)) { loc = res.data.trim().split(/\s/)[0]; dbg += " bodyLoc"; }
     loc = String(loc || "");
     if (/^\/\//.test(loc)) loc = "https:" + loc;
     else if (/^http:\/\//i.test(loc)) loc = "https://" + loc.slice(7);
+    dbg += " -> " + (loc ? "resolved" : "fallback");
+    if (ctx && ctx.console && ctx.console.log) ctx.console.log("xmResolveRedirect " + dbg);
     return loc ? XM.fixUrl(loc) : u;
-  } catch (e) { /* 解析失败时回退原地址（播放器自行跟 302，可能受 ATS 影响） */ }
-  return u;
+  } catch (e) {
+    dbg += " threw=" + String(e && (e.message || e)).slice(0, 80);
+    if (ctx && ctx.console && ctx.console.log) ctx.console.log("xmResolveRedirect " + dbg);
+    return u;
+  }
 }
 
 async function xmSourcesForTrack(ctx, tid) {
