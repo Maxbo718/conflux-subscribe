@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.4.4";
+var VERSION = "1.4.5";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -844,6 +844,27 @@ XM_TICKET.streamUrl = async function(ctx, trackId, auth, remainSeconds){
     } catch (e) {
       diag400.push(ckVars[vi][0] + '=' + String(e.message).slice(0, 90));
     }
+  }
+  /* 1.4.5 二分定位（真机 400 且 A/B/C 全败时才跑）：
+     D1 = 正常 x-tk + body 的 data 换成纯字母数字（测宿主是否破坏 body 里 base64url 的 -/_ 字符）
+     D2 = x-tk 换成短假值 + 正常 body（测宿主对长 x-tk 头的处理）
+     D3 = 无 x-tk（对照） */
+  if (!raw && diag400.length >= 3) {
+    var diag2 = [];
+    try {
+      var bodyFake = body.replace(/[-_]/g, "A");
+      var r1 = await ctx.http.post(url, bodyFake, { headers: { 'Content-Type': 'application/json;charset=UTF-8', 'x-tk': tk, 'Cookie': XM.cookieOf(auth) }, timeoutMs: 15000 });
+      diag2.push('D1(纯字母body)=' + r1.status + (String(r1.data || '').slice(0, 40)));
+    } catch (e) { diag2.push('D1 异常 ' + String(e.message).slice(0, 60)); }
+    try {
+      var r2 = await ctx.http.post(url, body, { headers: { 'Content-Type': 'application/json;charset=UTF-8', 'x-tk': 'abc', 'Cookie': XM.cookieOf(auth) }, timeoutMs: 15000 });
+      diag2.push('D2(短x-tk)=' + r2.status + (String(r2.data || '').slice(0, 40)));
+    } catch (e) { diag2.push('D2 异常 ' + String(e.message).slice(0, 60)); }
+    try {
+      var r3 = await ctx.http.post(url, body, { headers: { 'Content-Type': 'application/json;charset=UTF-8', 'Cookie': XM.cookieOf(auth) }, timeoutMs: 15000 });
+      diag2.push('D3(无x-tk)=' + r3.status + (String(r3.data || '').slice(0, 40)));
+    } catch (e) { diag2.push('D3 异常 ' + String(e.message).slice(0, 60)); }
+    return { ok: false, err: 'baseInfo 400 二分 [' + diag2.join(' ; ') + ']' };
   }
   if (!raw) return { ok: false, err: 'baseInfo 请求失败（三变体） [' + diag400.join(' | ') + ']' };
   var j = null;
