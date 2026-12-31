@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.4.8";
+var VERSION = "1.4.9";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -862,6 +862,30 @@ XM_TICKET.streamUrl = async function(ctx, trackId, auth, remainSeconds){
         diag400.push(variants[qi][0] + '=' + ((r2 && r2.status) || 0) + '/' + s2.length);
         if (r2 && r2.status === 200 && s2.charAt(0) === '{') { raw = s2; break; }
       } catch (e3) { diag400.push(variants[qi][0] + '=E'); }
+    }
+  }
+  /* 1.4.9 宿主请求回显：让宿主把同一个请求发到 httpbingo，回显它真正发出的
+     User-Agent / 头列表 / body 长度，据此在沙箱 1:1 复现 400。
+     顺带做前缀差分：/fmobile-track/ 与 /fmobile-track/fmobile/track/v2/ 是否同样 400。 */
+  if (!raw) {
+    var hdE = { 'Content-Type': 'application/json;charset=UTF-8', 'x-tk': tk, 'Cookie': XM.cookieOf(auth) };
+    try {
+      var rE = await ctx.http.post('https://httpbingo.org/post', body, { headers: hdE, timeoutMs: 15000 });
+      var sE = String((rE && rE.data) || '');
+      var jE = null; try { jE = JSON.parse(sE); } catch (eE) {}
+      if (jE) {
+        var hE = jE.headers || {}, ks = Object.keys(hE);
+        diag400.push('UA=' + String(hE['User-Agent'] || '?').slice(0, 34));
+        diag400.push('hk=' + ks.length + ',' + (hE['X-Tk'] || hE['x-tk'] ? 'tk' : 'notk'));
+        diag400.push('d=' + String((jE.data || '').length) + ',' + String(jE.url || '').slice(0, 34));
+      } else { diag400.push('echo=' + sE.slice(0, 60)); }
+    } catch (eF) { diag400.push('echoE=' + String((eF && eF.message) || eF).slice(0, 24)); }
+    var pH = ['/fmobile-track/', '/fmobile-track/fmobile/track/v2/'];
+    for (var pi = 0; pi < pH.length; pi++) {
+      try {
+        var rP = await ctx.http.post('https://mobile.ximalaya.com' + pH[pi], '{}', { headers: { 'Content-Type': 'application/json;charset=UTF-8' }, timeoutMs: 12000 });
+        diag400.push('P' + pi + '=' + ((rP && rP.status) || 0) + '/' + String((rP && rP.data) || '').length);
+      } catch (eG) { diag400.push('P' + pi + '=E'); }
     }
   }
   if (!raw) return { ok: false, err: 'baseInfo 请求失败（三变体） [' + diag400.join(' | ') + ']' };
