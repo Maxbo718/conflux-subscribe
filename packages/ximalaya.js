@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.5.10";
+var VERSION = "1.5.11";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -858,19 +858,18 @@ XM_TICKET.streamUrl = async function(ctx, trackId, auth, remainSeconds){
       if (ss.charAt(0) === '{') { raw = ss; } else { diag400.push(targets[ti][0] + '=' + ss.slice(0, 40)); }
     } catch (e) { diag400.push(targets[ti][0] + '=' + String(e.message).slice(0, 46)); }
   }
-  /* 1.5.10：回显显示 M=POST 但 L=0 / CT 空 / TK=0 / CK=0 —— 宿主发出的请求没有 body 也没有自定义头。
-     而 config（不依赖 body）正常、免费集（GET）正常，全部自洽。这里在真机上对比三种 body 形态，
-     判定到底是「字符串 body 被丢弃」还是「对象 body 才会被发送」。 */
+  /* 1.5.11：1.5.10 三形态全 0（A/B/C = 0//0），证明宿主 ctx.http.post 在该版本不发送 body 与自定义头。
+     而 GET 是正常路径（免费集全程 GET 可用）。这里验证 GET 的 query 与自定义头是否到达，
+     若可用则把加密体塞进 query 交给中转 Worker，由 Worker 转成 POST —— 完全绕开宿主 POST。 */
   if (!raw) {
-    var lens = function (r) {
+    var lensG = function (r) {
       var d = (r && r.data);
       if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { return 'str'; } }
       if (!d || typeof d !== 'object') return 'na';
-      return String(d.len || 0) + '/' + String(d.ct || '').slice(0, 9) + '/' + String(d.tk || 0);
+      return String(d.q || '-').slice(0, 22) + '/' + ((String(d.k || '')).indexOf('x-tk') >= 0 ? 'TK' : 'noTK');
     };
-    try { diag400.unshift('A=' + lens(await ctx.http.post('https://xmlybi.113210833.xyz/echo', body, { headers: { 'Content-Type': 'application/json;charset=UTF-8' }, timeoutMs: 15000 }))); } catch (eA) { diag400.unshift('A=E'); }
-    try { diag400.unshift('B=' + lens(await ctx.http.post('https://xmlybi.113210833.xyz/echo', { data: 'test123' }, { headers: { 'Content-Type': 'application/json;charset=UTF-8' }, timeoutMs: 15000 }))); } catch (eB) { diag400.unshift('B=E'); }
-    try { diag400.unshift('C=' + lens(await ctx.http.post('https://xmlybi.113210833.xyz/echo', body))); } catch (eC) { diag400.unshift('C=E'); }
+    try { diag400.unshift('G1=' + lensG(await ctx.http.get('https://xmlybi.113210833.xyz/echo?probe=hello', { headers: { 'x-tk': 'TESTTK' }, timeoutMs: 15000 }))); } catch (eG1) { diag400.unshift('G1=E' + String((eG1 && eG1.message) || '').slice(0, 14)); }
+    try { diag400.unshift('G2=' + lensG(await ctx.http.get('https://xmlybi.113210833.xyz/echo', { query: { probe: 'qq2' }, headers: { 'x-tk': 'T2' }, timeoutMs: 15000 }))); } catch (eG2) { diag400.unshift('G2=E'); }
   }
   if (!raw) return { ok: false, err: 'baseInfo 请求失败（三变体） ck=' + ck0.length + '/bad' + ((auth && auth.xmBad) || 0) + ' bl=' + body.length + ' [' + diag400.join(' | ') + ']' };
   var j = null;
