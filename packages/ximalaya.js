@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.5.12";
+var VERSION = "1.5.13";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -1911,7 +1911,7 @@ var XM_EXTENSIONS = [
 definePackage({
   id: "conflux.ximalaya",
   title: "喜马拉雅听书",
-  description: "喜马拉雅有声书：热播榜/分类浏览、搜索、专辑详情与全集目录；免费集直链播放，付费集可在设置粘贴登录 Cookie 走已购/听时通道",
+  description: "喜马拉雅有声书：热播榜/分类浏览、搜索、专辑详情与全集目录；免费集直链播放；付费集在设置粘贴登录 Cookie（1&_token）后走已购/听时通道，VIP 集经专用中转自动可用，无需其他操作",
   author: "Conflux Community",
   icon: "https://maxbo718.github.io/conflux-subscribe/icons/ximalaya.png",
   engine: 1,

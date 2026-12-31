@@ -246,11 +246,11 @@
     {
       "id": "conflux.ximalaya",
       "title": "喜马拉雅听书",
-      "description": "喜马拉雅有声书：热播榜/分类浏览、搜索、专辑详情与全集目录；免费集直链播放，付费集可在设置粘贴登录 Cookie 走已购/听时通道",
+      "description": "喜马拉雅有声书：热播榜/分类浏览、搜索、专辑详情与全集目录；免费集直链播放；付费集在设置粘贴登录 Cookie（1&_token）后走已购/听时通道，VIP 集经专用中转自动可用，无需其他操作",
       "author": "Conflux Community",
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/ximalaya.png",
       "engine": 1,
-      "version": "1.5.12",
+      "version": "1.5.13",
       "types": [
         "widget",
         "search",
@@ -259,10 +259,10 @@
         "playback"
       ],
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/ximalaya.js",
-      "md5": "46ed267a8cc5901c6783aba87ce8e2fd",
-      "size": 90615,
+      "md5": "f310b63d48222466edfeee7c53f047f2",
+      "size": 90686,
       "updated": "2026-12-30T15:24:37Z",
-      "changelog": "1.4.5：VIP 集真机 baseInfo 400 二分定位版——A/B/C 三变体全败时追加三组对照实验（D1 纯字母 body 测请求体是否被宿主破坏 / D2 短 x-tk 测长请求头处理 / D3 无 x-tk 对照），结果并排写入错误信息，一次日志定位。"
+      "changelog": "1.5.12/1.5.13：VIP 集播放修复并上线。根因是宿主不发送 POST 请求体与自定义头（坑 #86）：免费集走 GET、config 不依赖 body，所以一直正常；只有必须带 body 的听时接口（baseInfo）必 400，1.4.4~1.5.11 改参数全无效是因为改的东西根本没被发出。1.5.12 起听时取流改走 GET 中转：加密体、x-tk、Cookie 全部塞进 query 交给专用 Worker（xmlybi.113210833.xyz）转成 POST 发往喜马拉雅，真机实测拿到 audiopay 直链正常播放。使用不变：付费集在扩展设置粘贴含 1&_token 的 Cookie 即可。"
     }
   ]
 }
