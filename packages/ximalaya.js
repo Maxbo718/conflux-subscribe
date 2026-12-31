@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.4.6";
+var VERSION = "1.4.7";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -845,23 +845,25 @@ XM_TICKET.streamUrl = async function(ctx, trackId, auth, remainSeconds){
       diag400.push(ckVars[vi][0] + '=' + String(e.message).slice(0, 90));
     }
   }
-  /* 1.4.6 定性（真机 400 且 A/B/C 全败时才跑）。已知沙箱同请求 200；x-tk 只能走 header
-     （query/cookie/body 三种传法服务端均 ret -1）。这里验证非标准头是否被宿主/网关拒绝。 */
+  /* 1.4.7 URL x body 矩阵（真机 400 且 A/B/C 全败时才跑）：
+     E2(无 tk) 与 E3(有 tk) 响应体完全相同 -> 与 x-tk 无关；E1 证宿主能发非标准头。
+     这里分离 URL 与 body 两个变量。 */
   if (!raw && diag400.length >= 3) {
-    var d = [];
-    var ck2 = XM.cookieOf(auth), CT2 = 'application/json;charset=UTF-8';
-    var probe2 = async function (tag, u, b, hd) {
+    var d = [], ck3 = XM.cookieOf(auth), CT3 = 'application/json;charset=UTF-8';
+    var CFG = 'https://mobile.ximalaya.com/lite-mobile/audi/func/v1/config';
+    var pr3 = async function(tag, u, b, hd) {
       try {
         var r = await ctx.http.post(u, b, { headers: hd, timeoutMs: 15000 });
         var s = String((r && r.data) || '');
         var m = s.match(/"ret"[ ]*:[ ]*(-?[0-9]+)/);
         d.push(tag + '=' + ((r && r.status) || 0) + '/' + (m ? m[1] : 'x') + '/' + s.length);
-      } catch (e) { d.push(tag + '=E' + String((e && e.message) || e).slice(0, 6)); }
+      } catch (e) { d.push(tag + '=E'); }
     };
-    await probe2('E1cfg非标准头', 'https://mobile.ximalaya.com/lite-mobile/audi/func/v1/config', '{"a1":"1800"}', { 'Content-Type': CT2, 'X-Test': '1', 'Cookie': ck2 });
-    await probe2('E2bi无tk', url, body, { 'Content-Type': CT2, 'Cookie': ck2 });
-    await probe2('E3bi有tk', url, body, { 'Content-Type': CT2, 'x-tk': tk, 'Cookie': ck2 });
-    return { ok: false, err: 'baseInfo 定性 ' + d.join(' ') };
+    await pr3('F1cfgURL_biBody', CFG, body, { 'Content-Type': CT3, 'Cookie': ck3 });
+    await pr3('F2biURL_cfgBody', url, '{"a1":"1800"}', { 'Content-Type': CT3, 'Cookie': ck3 });
+    await pr3('F3biURL_empty', url, '{}', { 'Content-Type': CT3, 'Cookie': ck3 });
+    await pr3('F4biURL_tk', url, '{"a1":"1800"}', { 'Content-Type': CT3, 'x-tk': tk, 'Cookie': ck3 });
+    return { ok: false, err: 'biMatrix ' + d.join(' ') };
   }
   if (!raw) return { ok: false, err: 'baseInfo 请求失败（三变体） [' + diag400.join(' | ') + ']' };
   var j = null;

@@ -250,7 +250,7 @@
       "author": "Conflux Community",
       "icon": "https://maxbo718.github.io/conflux-subscribe/icons/ximalaya.png",
       "engine": 1,
-      "version": "1.4.6",
+      "version": "1.4.7",
       "types": [
         "widget",
         "search",
@@ -259,8 +259,8 @@
         "playback"
       ],
       "url": "https://maxbo718.github.io/conflux-subscribe/packages/ximalaya.js",
-      "md5": "739a5be297f8a07c2f488b336bf128c1",
-      "size": 89735,
+      "md5": "d289f6ba55966694d5f65e385f81e747",
+      "size": 89764,
       "updated": "2026-12-30T15:24:37Z",
       "changelog": "1.4.5：VIP 集真机 baseInfo 400 二分定位版——A/B/C 三变体全败时追加三组对照实验（D1 纯字母 body 测请求体是否被宿主破坏 / D2 短 x-tk 测长请求头处理 / D3 无 x-tk 对照），结果并排写入错误信息，一次日志定位。"
     }
