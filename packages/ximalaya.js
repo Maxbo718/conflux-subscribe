@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.4.5";
+var VERSION = "1.4.6";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -845,26 +845,23 @@ XM_TICKET.streamUrl = async function(ctx, trackId, auth, remainSeconds){
       diag400.push(ckVars[vi][0] + '=' + String(e.message).slice(0, 90));
     }
   }
-  /* 1.4.5 二分定位（真机 400 且 A/B/C 全败时才跑）：
-     D1 = 正常 x-tk + body 的 data 换成纯字母数字（测宿主是否破坏 body 里 base64url 的 -/_ 字符）
-     D2 = x-tk 换成短假值 + 正常 body（测宿主对长 x-tk 头的处理）
-     D3 = 无 x-tk（对照） */
+  /* 1.4.6 定性（真机 400 且 A/B/C 全败时才跑）。已知沙箱同请求 200；x-tk 只能走 header
+     （query/cookie/body 三种传法服务端均 ret -1）。这里验证非标准头是否被宿主/网关拒绝。 */
   if (!raw && diag400.length >= 3) {
-    var diag2 = [];
-    try {
-      var bodyFake = body.replace(/[-_]/g, "A");
-      var r1 = await ctx.http.post(url, bodyFake, { headers: { 'Content-Type': 'application/json;charset=UTF-8', 'x-tk': tk, 'Cookie': XM.cookieOf(auth) }, timeoutMs: 15000 });
-      diag2.push('D1(纯字母body)=' + r1.status + (String(r1.data || '').slice(0, 40)));
-    } catch (e) { diag2.push('D1 异常 ' + String(e.message).slice(0, 60)); }
-    try {
-      var r2 = await ctx.http.post(url, body, { headers: { 'Content-Type': 'application/json;charset=UTF-8', 'x-tk': 'abc', 'Cookie': XM.cookieOf(auth) }, timeoutMs: 15000 });
-      diag2.push('D2(短x-tk)=' + r2.status + (String(r2.data || '').slice(0, 40)));
-    } catch (e) { diag2.push('D2 异常 ' + String(e.message).slice(0, 60)); }
-    try {
-      var r3 = await ctx.http.post(url, body, { headers: { 'Content-Type': 'application/json;charset=UTF-8', 'Cookie': XM.cookieOf(auth) }, timeoutMs: 15000 });
-      diag2.push('D3(无x-tk)=' + r3.status + (String(r3.data || '').slice(0, 40)));
-    } catch (e) { diag2.push('D3 异常 ' + String(e.message).slice(0, 60)); }
-    return { ok: false, err: 'baseInfo 400 二分 [' + diag2.join(' ; ') + ']' };
+    var d = [];
+    var ck2 = XM.cookieOf(auth), CT2 = 'application/json;charset=UTF-8';
+    var probe2 = async function (tag, u, b, hd) {
+      try {
+        var r = await ctx.http.post(u, b, { headers: hd, timeoutMs: 15000 });
+        var s = String((r && r.data) || '');
+        var m = s.match(/"ret"[ ]*:[ ]*(-?[0-9]+)/);
+        d.push(tag + '=' + ((r && r.status) || 0) + '/' + (m ? m[1] : 'x') + '/' + s.length);
+      } catch (e) { d.push(tag + '=E' + String((e && e.message) || e).slice(0, 6)); }
+    };
+    await probe2('E1cfg非标准头', 'https://mobile.ximalaya.com/lite-mobile/audi/func/v1/config', '{"a1":"1800"}', { 'Content-Type': CT2, 'X-Test': '1', 'Cookie': ck2 });
+    await probe2('E2bi无tk', url, body, { 'Content-Type': CT2, 'Cookie': ck2 });
+    await probe2('E3bi有tk', url, body, { 'Content-Type': CT2, 'x-tk': tk, 'Cookie': ck2 });
+    return { ok: false, err: 'baseInfo 定性 ' + d.join(' ') };
   }
   if (!raw) return { ok: false, err: 'baseInfo 请求失败（三变体） [' + diag400.join(' | ') + ']' };
   var j = null;
@@ -1365,7 +1362,7 @@ async function xmSourcesForTrack(ctx, tid) {
                description: "听时通道 · " + (dur || "音频") + "（若只有几秒试听音，说明该账号此集无完整权限）",
                skipRedirectProbe: true }];
   }
-  if (st && st.err) stErr = (stErr ? stErr + " / " : "") + String(st.err).slice(0, 90);
+  if (st && st.err) stErr = (stErr ? stErr + " / " : "") + String(st.err).slice(0, 400);
   var e = (pr && pr.err) || "未知错误";
   if (String(e).indexOf("726") >= 0) {
     xmFail("not_found", "该专辑需要购买：已购通道 " + e + (stErr ? "；听时通道 " + stErr : "；听时通道未取到额度") + "。可在官方 App 购买/开通会员后重试", false);
