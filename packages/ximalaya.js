@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.5.3";
+var VERSION = "1.5.4";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -511,11 +511,25 @@ var XM = {
   },
 
   /* 所有请求共用的 Cookie：1&_device 必带（听时/付费接口缺它 ret=3，v2.5 实证） */
+  /* 1.5.4：Cookie 头里出现空格/非 ASCII/控制字符会让 Tomcat 直接回 400（真机实证），
+     token 经 decodeURIComponent 后可能带出空格，这里统一过滤并统计被删字符数。 */
+  cookieClean: function (v) {
+    var s = String(v == null ? '' : v), out = '', bad = 0;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      if (c > 32 && c < 127) { out += s.charAt(i); } else { bad++; }
+    }
+    return { v: out, bad: bad };
+  },
   cookieOf: function (auth) {
     /* 与阅读原版 XM._h().Cookie 完全一致（顺序/分号格式照抄，极速版渠道号 and-f5） */
-    var dev = (auth && auth.device) || XM_DEV_DEFAULT;
+    var dev = this.cookieClean((auth && auth.device) || XM_DEV_DEFAULT).v;
     var ck = "1&_device=android&" + dev + "&9.5.1;channel=and-f10;impl=com.ximalaya.ting.android;appid=1463";
-    if (auth && auth.ok) ck += ";1&_token=" + auth.uid + "&" + auth.token;
+    if (auth && auth.ok) {
+      var c1 = this.cookieClean(auth.uid), c2 = this.cookieClean(auth.token);
+      auth.xmBad = (auth.xmBad || 0) + c1.bad + c2.bad;
+      ck += ";1&_token=" + c1.v + "&" + c2.v;
+    }
     return ck;
   },
   headers: function (ctx) {
@@ -844,7 +858,7 @@ XM_TICKET.streamUrl = async function(ctx, trackId, auth, remainSeconds){
       if (ss.charAt(0) === '{') { raw = ss; } else { diag400.push(targets[ti][0] + '=' + ss.slice(0, 40)); }
     } catch (e) { diag400.push(targets[ti][0] + '=' + String(e.message).slice(0, 46)); }
   }
-  if (!raw) return { ok: false, err: 'baseInfo 请求失败（三变体） [' + diag400.join(' | ') + ']' };
+  if (!raw) return { ok: false, err: 'baseInfo 请求失败（三变体） ck=' + ck0.length + '/bad' + ((auth && auth.xmBad) || 0) + ' [' + diag400.join(' | ') + ']' };
   var j = null;
   try { j = JSON.parse(raw); } catch (e2) { return { ok: false, err: 'baseInfo 非 JSON: ' + String(raw).slice(0, 60) }; }
   if (!j.data) return { ok: false, err: 'baseInfo 无 data: ' + JSON.stringify(j).slice(0, 80) };
