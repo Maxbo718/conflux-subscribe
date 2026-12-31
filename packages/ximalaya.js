@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.5.1";
+var VERSION = "1.5.2";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -825,73 +825,24 @@ XM_TICKET.streamUrl = async function(ctx, trackId, auth, remainSeconds){
   var url = 'https://mobile.ximalaya.com/fmobile-track/fmobile/track/v2/baseInfo';
   var body = JSON.stringify({ data: enc });
   var raw = null, diag400 = [];
-  var ckVars = [
-    ['A', XM.cookieOf(auth)],
-    ['B', this.cookie(auth)],
-    ['C', XM.cookieOf(auth)]
+  /* 1.5.2 真机 baseInfo 必 400（Tomcat 网关页），1.4.4~1.5.1 七轮二分已排除 Cookie / Accept /
+     x-tk 头名与长度 / 请求体 / URL 写法（Q 加 query、S 尾斜杠、J .json 全 400）/ Origin / 路径大小写。
+     定案：宿主给请求附加了网关不接受的东西，扩展层去不掉 -> 走专用中转（只转发 Content-Type/x-tk/Cookie）。 */
+  var targets = [
+    ['W', 'https://xmlybi.113210833.xyz/bi'],
+    ['D', url]
   ];
-  for (var vi = 0; vi < ckVars.length; vi++) {
-    var headers = {
-      'Content-Type': 'application/json;charset=UTF-8',
-      'x-tk': tk,
-      'Cookie': ckVars[vi][1]
-    };
-    if (vi === 2) { headers['Accept'] = 'application/json, text/plain, */*'; headers['Accept-Language'] = 'zh-CN,zh;q=0.9'; }
+  var ck0 = XM.cookieOf(auth);
+  for (var ti = 0; ti < targets.length && !raw; ti++) {
     try {
-      raw = await XM.postText(ctx, url, body, headers);
-      raw = String(raw);
-      break;
-    } catch (e) {
-      diag400.push(ckVars[vi][0] + '=' + String(e.message).slice(0, 42));
-    }
-  }
-  /* 1.4.8 URL 变体回退：1.4.7 矩阵已把范围收敛到 URL 本身——
-     config URL + baseInfo 加密体 = 200；baseInfo URL 无论体/头都是 400/572（Tomcat 400）。
-     沙箱实测尾部斜杠、加 query、.json 三种写法均 200，真机依次尝试，谁回 200 JSON 用谁。 */
-  if (!raw) {
-    var variants = [
-      ['Q', url + '?t=' + now],
-      ['S', url + '/'],
-      ['J', url + '.json']
-    ];
-    var hd2 = { 'Content-Type': 'application/json;charset=UTF-8', 'x-tk': tk, 'Cookie': XM.cookieOf(auth) };
-    for (var qi = 0; qi < variants.length; qi++) {
-      try {
-        var r2 = await ctx.http.post(variants[qi][1], body, { headers: hd2, timeoutMs: 15000 });
-        var s2 = String((r2 && r2.data) || '');
-        diag400.push(variants[qi][0] + '=' + ((r2 && r2.status) || 0) + '/' + s2.length);
-        if (r2 && r2.status === 200 && s2.charAt(0) === '{') { raw = s2; break; }
-      } catch (e3) { diag400.push(variants[qi][0] + '=E'); }
-    }
-  }
-  /* 1.5.0 换版本路径：/fmobile-track/fmobile/track/v3/baseInfo 沙箱实测存在（200 + 同款业务应答）。
-     1.4.9 已证：前缀 /fmobile-track/ 在真机返回 404/0（与沙箱一致，路由正常），
-     只有 v2/baseInfo 这一段 400 —> 试 v3。 */
-  if (!raw) {
-    var V3 = 'https://mobile.ximalaya.com/fmobile-track/fmobile/track/v3/baseInfo';
-    try {
-      var rV = await ctx.http.post(V3, body, { headers: hd2, timeoutMs: 15000 });
-      var sV = String((rV && rV.data) || '');
-      if (rV && rV.status === 200 && sV.charAt(0) === '{') { raw = sV; }
-      else { diag400.push('V3=' + ((rV && rV.status) || 0) + '/' + sV.length); }
-    } catch (eV) { diag400.push('V3=E' + String((eV && eV.message) || eV).slice(0, 20)); }
-  }
-  /* 1.5.1 v3 + 宿主请求回显（postman-echo 不校验 Origin，1.4.9 的 httpbingo 被 CORS 挡了）。
-     阅读 App 原生 HTTP 能通、Conflux 不能通 -> 差异在宿主发出的请求本身，把它的头抓出来。 */
-  if (!raw) {
-    try {
-      var rE = await ctx.http.post('https://postman-echo.com/post', body, { headers: hd2, timeoutMs: 15000 });
-      var jE = null;
-      try { jE = JSON.parse(String((rE && rE.data) || '')); } catch (eJ) {}
-      if (jE && jE.headers) {
-        var hE = jE.headers, pk = ['user-agent', 'origin', 'referer', 'sec-fetch-site', 'content-length', 'accept'];
-        var seg = [];
-        for (var si = 0; si < pk.length; si++) {
-          if (hE[pk[si]] !== undefined) { seg.push(pk[si].slice(0, 9) + '=' + String(hE[pk[si]]).slice(0, 26)); }
-        }
-        diag400.unshift('HK=' + seg.join(','));
-      } else { diag400.push('HK=noJSON'); }
-    } catch (eE) { diag400.push('PE=' + String((eE && eE.message) || eE).slice(0, 26)); }
+      var rr = await XM.postText(ctx, targets[ti][1], body, {
+        'Content-Type': 'application/json;charset=UTF-8',
+        'x-tk': tk,
+        'Cookie': ck0
+      });
+      var ss = String(rr);
+      if (ss.charAt(0) === '{') { raw = ss; } else { diag400.push(targets[ti][0] + '=' + ss.slice(0, 40)); }
+    } catch (e) { diag400.push(targets[ti][0] + '=' + String(e.message).slice(0, 46)); }
   }
   if (!raw) return { ok: false, err: 'baseInfo 请求失败（三变体） [' + diag400.join(' | ') + ']' };
   var j = null;
