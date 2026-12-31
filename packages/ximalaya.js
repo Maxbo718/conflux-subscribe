@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.5.5";
+var VERSION = "1.5.6";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -858,18 +858,26 @@ XM_TICKET.streamUrl = async function(ctx, trackId, auth, remainSeconds){
       if (ss.charAt(0) === '{') { raw = ss; } else { diag400.push(targets[ti][0] + '=' + ss.slice(0, 40)); }
     } catch (e) { diag400.push(targets[ti][0] + '=' + String(e.message).slice(0, 46)); }
   }
-  /* 1.5.5：直连与中转都 400，且 Cookie/body/x-tk/Referer/UA 逐一在沙箱复测均 200。
-     只剩「宿主实际发出的头集合」未观测 —— 经 Worker /echo 原样回显一次。 */
+  /* 1.5.6：修 1.5.5 的 hd2 未定义；并补两个从未做过的对照 —— 空 Cookie / 空 x-tk。
+     沙箱里两者都 200，真机若空 Cookie 也 400，则 Cookie 无关，问题在宿主对 x-tk 的处理。 */
   if (!raw) {
+    var heads0 = { 'Content-Type': 'application/json;charset=UTF-8' };
+    var hTk = {}; for (var q in heads0) hTk[q] = heads0[q]; hTk['x-tk'] = tk; hTk['Cookie'] = ck0;
     try {
-      var rE5 = await ctx.http.post('https://xmlybi.113210833.xyz/echo', body, { headers: hd2, timeoutMs: 20000 });
-      var sE5 = String((rE5 && rE5.data) || '');
-      var jE5 = JSON.parse(sE5);
+      var rE5 = await ctx.http.post('https://xmlybi.113210833.xyz/echo', body, { headers: hTk, timeoutMs: 20000 });
+      var jE5 = JSON.parse(String((rE5 && rE5.data) || '{}'));
       var dE5 = (jE5 && jE5.data) || {};
       var hE5 = dE5.h || {};
-      var ks5 = Object.keys(hE5).sort().join(',');
-      diag400.unshift('K=' + ks5.slice(0, 200) + ' L=' + (dE5.len || 0) + ' TK=' + (hE5['x-tk'] ? String(hE5['x-tk']).length : 0) + ' CK=' + (hE5['cookie'] ? String(hE5.cookie).length : 0));
+      diag400.unshift('K=' + Object.keys(hE5).sort().join(',').slice(0, 170) + ' L=' + (dE5.len || 0) + ' TK=' + (hE5['x-tk'] ? String(hE5['x-tk']).length : 0) + ' CK=' + (hE5['cookie'] ? String(hE5.cookie).length : 0));
     } catch (eE5) { diag400.unshift('ECHOERR=' + String((eE5 && eE5.message) || eE5).slice(0, 40)); }
+    try {
+      var rc1 = await ctx.http.post(url, body, { headers: { 'Content-Type': 'application/json;charset=UTF-8', 'x-tk': tk }, timeoutMs: 15000 });
+      diag400.push('NC=' + ((rc1 && rc1.status) || 0) + '/' + String((rc1 && rc1.data) || '').length);
+    } catch (e1) { diag400.push('NC=' + String((e1 && e1.message) || e1).slice(0, 24)); }
+    try {
+      var rc2 = await ctx.http.post(url, body, { headers: { 'Content-Type': 'application/json;charset=UTF-8', 'Cookie': ck0 }, timeoutMs: 15000 });
+      diag400.push('NT=' + ((rc2 && rc2.status) || 0) + '/' + String((rc2 && rc2.data) || '').length);
+    } catch (e2) { diag400.push('NT=' + String((e2 && e2.message) || e2).slice(0, 24)); }
   }
   if (!raw) return { ok: false, err: 'baseInfo 请求失败（三变体） ck=' + ck0.length + '/bad' + ((auth && auth.xmBad) || 0) + ' [' + diag400.join(' | ') + ']' };
   var j = null;
