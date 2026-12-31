@@ -262,7 +262,7 @@
       "md5": "f310b63d48222466edfeee7c53f047f2",
       "size": 90686,
       "updated": "2026-12-30T15:24:37Z",
-      "changelog": "1.5.12/1.5.13：VIP 集播放修复并上线。根因是宿主不发送 POST 请求体与自定义头（坑 #86）：免费集走 GET、config 不依赖 body，所以一直正常；只有必须带 body 的听时接口（baseInfo）必 400，1.4.4~1.5.11 改参数全无效是因为改的东西根本没被发出。1.5.12 起听时取流改走 GET 中转：加密体、x-tk、Cookie 全部塞进 query 交给专用 Worker（xmlybi.113210833.xyz）转成 POST 发往喜马拉雅，真机实测拿到 audiopay 直链正常播放。使用不变：付费集在扩展设置粘贴含 1&_token 的 Cookie 即可。"
+      "changelog": "1.5.12/1.5.13：VIP 集播放修复并上线。根因是宿主不发送 POST 请求体与自定义头（坑 #86）：免费集走 GET、config 不依赖 body，所以一直正常；只有必须带 body 的听时接口（baseInfo）必 400，1.4.4~1.5.11 改参数全无效是因为改的东西根本没被发出。1.5.12 起听时取流改走 GET 中转：加密体、x-tk、Cookie 全部塞进 query 交给专用中转 Worker 转成 POST 发往喜马拉雅，真机实测拿到 audiopay 直链正常播放。使用不变：付费集在扩展设置粘贴含 1&_token 的 Cookie 即可。"
     }
   ]
 }
