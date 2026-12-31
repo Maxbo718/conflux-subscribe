@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.5.2";
+var VERSION = "1.5.3";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -1896,7 +1896,8 @@ definePackage({
     network: [
       "https://www.ximalaya.com",
       "https://mobile.ximalaya.com",
-      "https://mpaywsa.ximalaya.com"
+      "https://mpaywsa.ximalaya.com",
+      "https://xmlybi.113210833.xyz"
     ]
   },
   settings: [
