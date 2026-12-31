@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.4.9";
+var VERSION = "1.5.0";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -864,29 +864,17 @@ XM_TICKET.streamUrl = async function(ctx, trackId, auth, remainSeconds){
       } catch (e3) { diag400.push(variants[qi][0] + '=E'); }
     }
   }
-  /* 1.4.9 宿主请求回显：让宿主把同一个请求发到 httpbingo，回显它真正发出的
-     User-Agent / 头列表 / body 长度，据此在沙箱 1:1 复现 400。
-     顺带做前缀差分：/fmobile-track/ 与 /fmobile-track/fmobile/track/v2/ 是否同样 400。 */
+  /* 1.5.0 换版本路径：/fmobile-track/fmobile/track/v3/baseInfo 沙箱实测存在（200 + 同款业务应答）。
+     1.4.9 已证：前缀 /fmobile-track/ 在真机返回 404/0（与沙箱一致，路由正常），
+     只有 v2/baseInfo 这一段 400 —> 试 v3。 */
   if (!raw) {
-    var hdE = { 'Content-Type': 'application/json;charset=UTF-8', 'x-tk': tk, 'Cookie': XM.cookieOf(auth) };
+    var V3 = 'https://mobile.ximalaya.com/fmobile-track/fmobile/track/v3/baseInfo';
     try {
-      var rE = await ctx.http.post('https://httpbingo.org/post', body, { headers: hdE, timeoutMs: 15000 });
-      var sE = String((rE && rE.data) || '');
-      var jE = null; try { jE = JSON.parse(sE); } catch (eE) {}
-      if (jE) {
-        var hE = jE.headers || {}, ks = Object.keys(hE);
-        diag400.push('UA=' + String(hE['User-Agent'] || '?').slice(0, 34));
-        diag400.push('hk=' + ks.length + ',' + (hE['X-Tk'] || hE['x-tk'] ? 'tk' : 'notk'));
-        diag400.push('d=' + String((jE.data || '').length) + ',' + String(jE.url || '').slice(0, 34));
-      } else { diag400.push('echo=' + sE.slice(0, 60)); }
-    } catch (eF) { diag400.push('echoE=' + String((eF && eF.message) || eF).slice(0, 24)); }
-    var pH = ['/fmobile-track/', '/fmobile-track/fmobile/track/v2/'];
-    for (var pi = 0; pi < pH.length; pi++) {
-      try {
-        var rP = await ctx.http.post('https://mobile.ximalaya.com' + pH[pi], '{}', { headers: { 'Content-Type': 'application/json;charset=UTF-8' }, timeoutMs: 12000 });
-        diag400.push('P' + pi + '=' + ((rP && rP.status) || 0) + '/' + String((rP && rP.data) || '').length);
-      } catch (eG) { diag400.push('P' + pi + '=E'); }
-    }
+      var rV = await ctx.http.post(V3, body, { headers: hd2, timeoutMs: 15000 });
+      var sV = String((rV && rV.data) || '');
+      if (rV && rV.status === 200 && sV.charAt(0) === '{') { raw = sV; }
+      else { diag400.push('V3=' + ((rV && rV.status) || 0) + '/' + sV.length); }
+    } catch (eV) { diag400.push('V3=E' + String((eV && eV.message) || eV).slice(0, 20)); }
   }
   if (!raw) return { ok: false, err: 'baseInfo 请求失败（三变体） [' + diag400.join(' | ') + ']' };
   var j = null;
