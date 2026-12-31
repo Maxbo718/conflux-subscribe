@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.5.8";
+var VERSION = "1.5.9";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -858,15 +858,17 @@ XM_TICKET.streamUrl = async function(ctx, trackId, auth, remainSeconds){
       if (ss.charAt(0) === '{') { raw = ss; } else { diag400.push(targets[ti][0] + '=' + ss.slice(0, 40)); }
     } catch (e) { diag400.push(targets[ti][0] + '=' + String(e.message).slice(0, 46)); }
   }
-  /* 1.5.8：1.5.7 的 /echo 回的是纯文本（宿主可能把 POST 降级成 GET，而旧版 /echo 只收 POST）。
-     Worker 已改为任意方法均回显，并带回实际方法 m 与 Content-Type。 */
+  /* 1.5.9：致命疏忽修正 —— ctx.http 对 Content-Type: application/json 的响应会自动 parse 成对象，
+     上一版用 String(r.data) 得到 "[object Object]"，JSON.parse 必失败，真机数据一直是好的。
+     这里同时兼容「已解析对象」和「原始字符串」两种形态。 */
   if (!raw) {
     try {
-      var rE8 = await ctx.http.post('https://xmlybi.113210833.xyz/echo', body, { headers: { 'Content-Type': 'application/json;charset=UTF-8' }, timeoutMs: 20000 });
-      var sE8 = String((rE8 && rE8.data) || '');
-      var jE8 = JSON.parse(sE8);
-      diag400.unshift('M=' + String(jE8.m || '?') + ' K=' + String(jE8.k || '').slice(0, 96) + ' L=' + (jE8.len || 0) + ' TK=' + (jE8.tk || 0) + ' CK=' + (jE8.ck || 0) + ' CT=' + String(jE8.ct || '').slice(0, 18));
-    } catch (eE8) { diag400.unshift('E8=[' + String((eE8 && eE8.message) || eE8).slice(0, 26) + '][' + String((rE8 && rE8.data) || '').slice(0, 24).replace(/\s/g, '_') + ']'); }
+      var rE9 = await ctx.http.post('https://xmlybi.113210833.xyz/echo', body, { headers: { 'Content-Type': 'application/json;charset=UTF-8' }, timeoutMs: 20000 });
+      var dE9 = (rE9 && rE9.data);
+      if (typeof dE9 === 'string') { try { dE9 = JSON.parse(dE9); } catch (eJ9) { dE9 = null; } }
+      if (!dE9 || typeof dE9 !== 'object') dE9 = {};
+      diag400.unshift('M=' + String(dE9.m || '?') + ' K=' + String(dE9.k || '').slice(0, 92) + ' L=' + (dE9.len || 0) + ' TK=' + (dE9.tk || 0) + ' CK=' + (dE9.ck || 0) + ' CT=' + String(dE9.ct || '').slice(0, 18));
+    } catch (eE9) { diag400.unshift('E9=[' + String((eE9 && eE9.message) || eE9).slice(0, 30) + ']'); }
   }
   if (!raw) return { ok: false, err: 'baseInfo 请求失败（三变体） ck=' + ck0.length + '/bad' + ((auth && auth.xmBad) || 0) + ' bl=' + body.length + ' [' + diag400.join(' | ') + ']' };
   var j = null;
