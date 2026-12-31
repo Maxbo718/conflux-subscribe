@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.4.7";
+var VERSION = "1.4.8";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -845,25 +845,24 @@ XM_TICKET.streamUrl = async function(ctx, trackId, auth, remainSeconds){
       diag400.push(ckVars[vi][0] + '=' + String(e.message).slice(0, 90));
     }
   }
-  /* 1.4.7 URL x body 矩阵（真机 400 且 A/B/C 全败时才跑）：
-     E2(无 tk) 与 E3(有 tk) 响应体完全相同 -> 与 x-tk 无关；E1 证宿主能发非标准头。
-     这里分离 URL 与 body 两个变量。 */
-  if (!raw && diag400.length >= 3) {
-    var d = [], ck3 = XM.cookieOf(auth), CT3 = 'application/json;charset=UTF-8';
-    var CFG = 'https://mobile.ximalaya.com/lite-mobile/audi/func/v1/config';
-    var pr3 = async function(tag, u, b, hd) {
+  /* 1.4.8 URL 变体回退：1.4.7 矩阵已把范围收敛到 URL 本身——
+     config URL + baseInfo 加密体 = 200；baseInfo URL 无论体/头都是 400/572（Tomcat 400）。
+     沙箱实测尾部斜杠、加 query、.json 三种写法均 200，真机依次尝试，谁回 200 JSON 用谁。 */
+  if (!raw) {
+    var variants = [
+      ['Q', url + '?t=' + now],
+      ['S', url + '/'],
+      ['J', url + '.json']
+    ];
+    var hd2 = { 'Content-Type': 'application/json;charset=UTF-8', 'x-tk': tk, 'Cookie': XM.cookieOf(auth) };
+    for (var qi = 0; qi < variants.length; qi++) {
       try {
-        var r = await ctx.http.post(u, b, { headers: hd, timeoutMs: 15000 });
-        var s = String((r && r.data) || '');
-        var m = s.match(/"ret"[ ]*:[ ]*(-?[0-9]+)/);
-        d.push(tag + '=' + ((r && r.status) || 0) + '/' + (m ? m[1] : 'x') + '/' + s.length);
-      } catch (e) { d.push(tag + '=E'); }
-    };
-    await pr3('F1cfgURL_biBody', CFG, body, { 'Content-Type': CT3, 'Cookie': ck3 });
-    await pr3('F2biURL_cfgBody', url, '{"a1":"1800"}', { 'Content-Type': CT3, 'Cookie': ck3 });
-    await pr3('F3biURL_empty', url, '{}', { 'Content-Type': CT3, 'Cookie': ck3 });
-    await pr3('F4biURL_tk', url, '{"a1":"1800"}', { 'Content-Type': CT3, 'x-tk': tk, 'Cookie': ck3 });
-    return { ok: false, err: 'biMatrix ' + d.join(' ') };
+        var r2 = await ctx.http.post(variants[qi][1], body, { headers: hd2, timeoutMs: 15000 });
+        var s2 = String((r2 && r2.data) || '');
+        diag400.push(variants[qi][0] + '=' + ((r2 && r2.status) || 0) + '/' + s2.length);
+        if (r2 && r2.status === 200 && s2.charAt(0) === '{') { raw = s2; break; }
+      } catch (e3) { diag400.push(variants[qi][0] + '=E'); }
+    }
   }
   if (!raw) return { ok: false, err: 'baseInfo 请求失败（三变体） [' + diag400.join(' | ') + ']' };
   var j = null;
