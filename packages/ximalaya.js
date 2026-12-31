@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.5.0";
+var VERSION = "1.5.1";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -842,7 +842,7 @@ XM_TICKET.streamUrl = async function(ctx, trackId, auth, remainSeconds){
       raw = String(raw);
       break;
     } catch (e) {
-      diag400.push(ckVars[vi][0] + '=' + String(e.message).slice(0, 90));
+      diag400.push(ckVars[vi][0] + '=' + String(e.message).slice(0, 42));
     }
   }
   /* 1.4.8 URL 变体回退：1.4.7 矩阵已把范围收敛到 URL 本身——
@@ -875,6 +875,23 @@ XM_TICKET.streamUrl = async function(ctx, trackId, auth, remainSeconds){
       if (rV && rV.status === 200 && sV.charAt(0) === '{') { raw = sV; }
       else { diag400.push('V3=' + ((rV && rV.status) || 0) + '/' + sV.length); }
     } catch (eV) { diag400.push('V3=E' + String((eV && eV.message) || eV).slice(0, 20)); }
+  }
+  /* 1.5.1 v3 + 宿主请求回显（postman-echo 不校验 Origin，1.4.9 的 httpbingo 被 CORS 挡了）。
+     阅读 App 原生 HTTP 能通、Conflux 不能通 -> 差异在宿主发出的请求本身，把它的头抓出来。 */
+  if (!raw) {
+    try {
+      var rE = await ctx.http.post('https://postman-echo.com/post', body, { headers: hd2, timeoutMs: 15000 });
+      var jE = null;
+      try { jE = JSON.parse(String((rE && rE.data) || '')); } catch (eJ) {}
+      if (jE && jE.headers) {
+        var hE = jE.headers, pk = ['user-agent', 'origin', 'referer', 'sec-fetch-site', 'content-length', 'accept'];
+        var seg = [];
+        for (var si = 0; si < pk.length; si++) {
+          if (hE[pk[si]] !== undefined) { seg.push(pk[si].slice(0, 9) + '=' + String(hE[pk[si]]).slice(0, 26)); }
+        }
+        diag400.unshift('HK=' + seg.join(','));
+      } else { diag400.push('HK=noJSON'); }
+    } catch (eE) { diag400.push('PE=' + String((eE && eE.message) || eE).slice(0, 26)); }
   }
   if (!raw) return { ok: false, err: 'baseInfo 请求失败（三变体） [' + diag400.join(' | ') + ']' };
   var j = null;
