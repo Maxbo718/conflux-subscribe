@@ -7,7 +7,7 @@
  * 注意：Conflux 播放器此前只播含视频轨的媒体（2026-11-25 真机实测，全豆要音乐源），
  *       本包按纯音频直链交付；能否播放以真机实测为准。
  */
-var VERSION = "1.5.11";
+var VERSION = "1.5.12";
 var XM_UA = "ting_9.5.1(M2102J2SC,Android31)";
 var XM_REFERER = "https://www.ximalaya.com/";
 var XM_DEV_DEFAULT = "9a1f5c7e-3c2b-4f8a-9d61-2f7e6b1c4a90";
@@ -842,11 +842,22 @@ XM_TICKET.streamUrl = async function(ctx, trackId, auth, remainSeconds){
   /* 1.5.2 真机 baseInfo 必 400（Tomcat 网关页），1.4.4~1.5.1 七轮二分已排除 Cookie / Accept /
      x-tk 头名与长度 / 请求体 / URL 写法（Q 加 query、S 尾斜杠、J .json 全 400）/ Origin / 路径大小写。
      定案：宿主给请求附加了网关不接受的东西，扩展层去不掉 -> 走专用中转（只转发 Content-Type/x-tk/Cookie）。 */
+  var ck0 = XM.cookieOf(auth);
+  /* 1.5.12 定案：宿主 ctx.http.post 不发送 body 与自定义头（1.5.10 三形态 A/B/C 全为 0//0），
+     而 GET 的 query 与自定义头完全可用（1.5.11 G1/G2 均返回 TK）。故 VIP 取流改走 GET：
+     把加密体 d、x-tk、Cookie 全部塞进 query 交给中转 Worker，由 Worker 组装成 POST 发往喜马拉雅，
+     彻底绕开宿主 POST 缺陷。POST 与直连保留为兜底。 */
+  try {
+    var qs12 = '?d=' + encodeURIComponent(enc) + '&tk=' + encodeURIComponent(tk) + '&ck=' + encodeURIComponent(ck0);
+    var rg12 = await ctx.http.get('https://xmlybi.113210833.xyz/bi' + qs12, { timeoutMs: 20000 });
+    var sg12 = (rg12 && rg12.data);
+    var s12 = (typeof sg12 === 'string') ? sg12 : (sg12 ? JSON.stringify(sg12) : '');
+    if (s12.charAt(0) === '{') { raw = s12; } else { diag400.push('G=' + s12.slice(0, 36)); }
+  } catch (eg12) { diag400.push('G=' + String((eg12 && eg12.message) || eg12).slice(0, 32)); }
   var targets = [
     ['W', 'https://xmlybi.113210833.xyz/bi'],
     ['D', url]
   ];
-  var ck0 = XM.cookieOf(auth);
   for (var ti = 0; ti < targets.length && !raw; ti++) {
     try {
       var rr = await XM.postText(ctx, targets[ti][1], body, {
@@ -857,19 +868,6 @@ XM_TICKET.streamUrl = async function(ctx, trackId, auth, remainSeconds){
       var ss = String(rr);
       if (ss.charAt(0) === '{') { raw = ss; } else { diag400.push(targets[ti][0] + '=' + ss.slice(0, 40)); }
     } catch (e) { diag400.push(targets[ti][0] + '=' + String(e.message).slice(0, 46)); }
-  }
-  /* 1.5.11：1.5.10 三形态全 0（A/B/C = 0//0），证明宿主 ctx.http.post 在该版本不发送 body 与自定义头。
-     而 GET 是正常路径（免费集全程 GET 可用）。这里验证 GET 的 query 与自定义头是否到达，
-     若可用则把加密体塞进 query 交给中转 Worker，由 Worker 转成 POST —— 完全绕开宿主 POST。 */
-  if (!raw) {
-    var lensG = function (r) {
-      var d = (r && r.data);
-      if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { return 'str'; } }
-      if (!d || typeof d !== 'object') return 'na';
-      return String(d.q || '-').slice(0, 22) + '/' + ((String(d.k || '')).indexOf('x-tk') >= 0 ? 'TK' : 'noTK');
-    };
-    try { diag400.unshift('G1=' + lensG(await ctx.http.get('https://xmlybi.113210833.xyz/echo?probe=hello', { headers: { 'x-tk': 'TESTTK' }, timeoutMs: 15000 }))); } catch (eG1) { diag400.unshift('G1=E' + String((eG1 && eG1.message) || '').slice(0, 14)); }
-    try { diag400.unshift('G2=' + lensG(await ctx.http.get('https://xmlybi.113210833.xyz/echo', { query: { probe: 'qq2' }, headers: { 'x-tk': 'T2' }, timeoutMs: 15000 }))); } catch (eG2) { diag400.unshift('G2=E'); }
   }
   if (!raw) return { ok: false, err: 'baseInfo 请求失败（三变体） ck=' + ck0.length + '/bad' + ((auth && auth.xmBad) || 0) + ' bl=' + body.length + ' [' + diag400.join(' | ') + ']' };
   var j = null;
