@@ -5,7 +5,7 @@ Conflux 扩展订阅发布中心。两个订阅地址：
 | 订阅 | 地址 | 内容 |
 |---|---|---|
 | 自制扩展 | `catalog.json` | 黄果短剧、瓜子影视（本仓库托管包体） |
-| **官方全集镜像** | **`catalog-mirror.json`** | ConfluxOne/ExtensionSamples 全部 8 个扩展，包体直连官方 raw |
+| **官方全集镜像** | **`catalog-mirror.json`** | ConfluxOne/ExtensionSamples 全部 9 个扩展，包体直连官方 raw |
 
 线上：`https://maxbo718.github.io/conflux-subscribe/<文件名>`
 
